@@ -80,6 +80,29 @@ h1 {
 .lamp:nth-child(even) { animation-delay: -.5s; }
 @keyframes lamp { 50% { fill: #ff7ad9; } }
 
+/* Little trees twinkle in three groups */
+.fairy circle { animation: blink 1.8s ease-in-out infinite; }
+.fairy circle:nth-child(3n) { animation-delay: -.6s; }
+.fairy circle:nth-child(3n + 1) { animation-delay: -1.2s; }
+
+/* The lights in the houses go on one after another, then stay on */
+.glow { fill: url(#halo); stroke: none; }
+.window { fill: #fff2a0; }
+.window { animation: switch-on 1.5s steps(1) backwards; }
+.glow:not(.candle) { animation: glow-on 1.5s steps(1) backwards; }
+g:nth-of-type(even) > .window, g:nth-of-type(even) > .glow { animation-duration: 3s; }
+#old-town > .window, #old-town > .glow { animation-duration: 4.5s; }
+@keyframes switch-on { from { fill: #33456f; } }
+@keyframes glow-on { from { opacity: 0; } }
+
+/* Church candles */
+.flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker .7s ease-in-out infinite alternate; }
+.candle { animation: glimmer .9s ease-in-out infinite alternate; }
+g:nth-of-type(even) > .flame { animation-duration: .55s; }
+g:nth-of-type(even) > .candle { animation-duration: 1.2s; }
+@keyframes flicker { from { transform: scale(.85, .9) skewX(-7deg); } to { transform: scale(1.1, 1.15) skewX(7deg); } }
+@keyframes glimmer { from { opacity: .55; } }
+
 /* Santa crosses the sky when the new year has come */
 #santa { position: absolute; top: 10%; left: 0; width: clamp(150px, 21cqw, 290px); overflow: visible; visibility: hidden; }
 body:has(#title.on) #santa { visibility: visible; animation: fly 24s linear 3s infinite both; }
@@ -95,7 +118,7 @@ body:has(#title.on) #santa { visibility: visible; animation: fly 24s linear 3s i
   z-index: 2;
   left: 50%;
   bottom: 5%;
-  width: min(66cqw, 66cqh);
+  width: min(58cqw, 58cqh);
   aspect-ratio: 400 / 560;
   transform: translateX(-50%);
   container-type: inline-size;
@@ -179,7 +202,7 @@ body:has(#title.on) #santa { visibility: visible; animation: fly 24s linear 3s i
 }
 @keyframes blink { 0%, 45%, 100% { opacity: 1; } 60%, 80% { opacity: .06; } }
 .toy:hover:not(.open) { scale: 1.2; z-index: 1; }
-.toy.open { width: 14.5cqw; height: 14.5cqw; box-shadow: 0 0 14px 4px #ffe48a; }
+.toy.open { width: 16.5cqw; height: 16.5cqw; font-size: min(3.3cqw, 26cqw / var(--letters)); box-shadow: 0 0 14px 4px #ffe48a; }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 /* Snowman: script.js moves the sled around the tree and poses the dancer */
@@ -187,7 +210,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   position: absolute;
   left: 50%;
   bottom: 5%;
-  width: min(53cqw, 54cqh);
+  width: min(43cqw, 44cqh);
   transform-origin: bottom;
   pointer-events: none;
 }
@@ -229,6 +252,18 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @keyframes pop { from { transform: scale(.2); } 50% { transform: scale(1.6); } }
 @keyframes fall { to { transform: translate(40px, calc(100vh + 100px)); } }
 
+.candy {
+  position: absolute;
+  z-index: 1;
+  width: clamp(24px, 3vw, 40px);
+  overflow: visible;
+  pointer-events: none;
+  stroke: #16243a;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* Music: YouTube requires a visible player of at least 200x200 */
 #music { position: fixed; right: 16px; top: 16px; width: 200px; z-index: 6; }
 #player { display: block; width: 100%; height: 200px; border: 0; border-radius: 10px; }
@@ -259,10 +294,10 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @media (max-width: 1000px) {
   body { grid-template-rows: auto minmax(0, 1fr) auto; }
   #music { position: relative; inset: auto; width: min(300px, 100%); margin: 0 auto 8px; }
-  #tree { width: min(80cqw, 66cqh); }
+  #tree { width: min(70cqw, 58cqh); }
   #snow i:nth-child(even) { display: none; }
   /* The tree is small here: opened toys need more room for readable text */
-  .toy.open { width: 17cqw; height: 17cqw; font-size: min(3.4cqw, 27cqw / var(--letters)); }
+  .toy.open { width: 19cqw; height: 19cqw; font-size: min(3.9cqw, 31cqw / var(--letters)); }
   /* Bring the rides out from behind the tree */
   #ferris { translate: -140px 0px; }
   #carousel { translate: 95px -25px; }
@@ -273,5 +308,5 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   #snow i { animation-duration: 40s !important; }
   #sky, #santa { display: none; }
-  #title.on > *, #title.on #year, #countdown .figure, .figure svg, .limb, #wheel, .cabin, .lamp, #star, .bulb::after, #snow i.heart::before { animation: none; }
+  #title.on > *, #title.on #year, #countdown .figure, .figure svg, .limb, #wheel, .cabin, .lamp, .fairy circle, .flame, .candle, #star, .bulb::after, #snow i.heart::before { animation: none; }
 }

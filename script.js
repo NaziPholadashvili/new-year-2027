@@ -274,15 +274,42 @@ document.addEventListener("pointerdown", ({ target, clientX: x, clientY: y }) =>
   if (!flakes.length && celebrating && y < innerHeight * 0.7) launch(undefined, x / innerWidth, y / innerHeight);
 });
 
-// Carousel: five horses ride around the column, in front of it for half the way and behind it for the other half.
-const horses = ["#ffffff", "#ffc93d", "#7fd0ff", "#ff9fd6", "#8fe3a8"].map((color) => {
+// Carousel: five horses with children ride around the column, in front of it for half the way and behind it for the other half.
+// Each child: coat, hat, skin and hair colour; long hair or not
+const CHILDREN = [
+  ["#e23645", "#2f9e62", "#ffd3b0", "#6b3b1f", true],
+  ["#2f7fd6", "#e23645", "#e0a878", "#2b1c14", false],
+  ["#8e5be8", "#ffd21f", "#ffd3b0", "#d98a2b", true],
+  ["#2f9e62", "#2f7fd6", "#ffd3b0", "#6b3b1f", false],
+  ["#ff7a3d", "#ff5fa8", "#b97a50", "#2b1c14", true],
+];
+function child([coat, hat, skin, hair, long]) {
+  return `<g stroke-width="2.5">
+    ${long ? `<path d="M8 -32 Q17 -28 13 -15 L7 -18Z" fill="${hair}"/>` : ""}
+    <path d="M9 -17 L17 -25" stroke-width="7.5"/><path d="M9 -17 L17 -25" stroke="${coat}" stroke-width="4"/>
+    <path d="M-2 -6 Q-3 -21 5 -21 Q13 -21 12 -6Z" fill="${coat}"/>
+    <path d="M5 -8 L-1 -3 V5" fill="none" stroke-width="8"/><path d="M5 -8 L-1 -3 V5" fill="none" stroke="#33456f" stroke-width="4.5"/>
+    <path d="M6 -16 L-1 -17" stroke-width="7"/><path d="M6 -16 L-1 -17" stroke="${coat}" stroke-width="3.5"/>
+    <circle cx="4" cy="-28" r="8" fill="${skin}"/>
+    <path d="M-4 -31 Q-3 -42 5 -42 Q13 -41 12 -30Z" fill="${hat}"/><circle cx="6" cy="-43" r="3" fill="#fff"/>
+    <g stroke="none" fill="#16243a"><circle cx="-1" cy="-28" r="1.3"/><circle cx="4" cy="-28" r="1.3"/></g>
+    <path d="M-1.5 -24.5 Q1 -22 4 -24.5" fill="none" stroke-width="1.5"/></g>`;
+}
+
+const horses = ["#ffffff", "#ffc93d", "#7fd0ff", "#ff9fd6", "#8fe3a8"].map((color, i) => {
   const horse = document.createElementNS("http://www.w3.org/2000/svg", "g");
   horse.innerHTML = `<path d="M0 -62 V26" stroke-width="6"/><path d="M0 -62 V26" stroke="#ffd21f" stroke-width="2.5"/>
     <path d="M16 -5 Q28 -6 25 10" fill="none" stroke-width="5"/>
     <path d="M-25 -12 L-15 -24 L-11 -29 L-9 -21 Q-5 -14 -3 -8 H10 Q18 -7 17 2 L22 14 L15 16 L10 5 H-4 L-11 15 L-17 11 L-11 0 L-13 -11 L-21 -7Z" fill="${color}"/>
-    <path d="M-2 -9 H9 V-1 H-2Z" fill="#d62f3a" stroke-width="2.5"/><circle cx="-15" cy="-17" r="1.8" fill="#16243a" stroke="none"/>`;
+    <path d="M-2 -9 H9 V-1 H-2Z" fill="#d62f3a" stroke-width="2.5"/><circle cx="-15" cy="-17" r="1.8" fill="#16243a" stroke="none"/>${child(CHILDREN[i])}`;
   return horse;
 });
+// Ferris wheel: a child in every cabin, looking left and right in turn
+document.querySelectorAll(".tub").forEach((tub, i) => {
+  const flip = i % 2 ? -1 : 1;
+  tub.insertAdjacentHTML("beforebegin", `<g transform="translate(${-3 * flip} 38) scale(${0.75 * flip} 0.75)">${child(CHILDREN[i % CHILDREN.length])}</g>`);
+});
+
 function ride(ms) {
   horses.forEach((horse, i) => {
     const angle = ms / 1500 + (i / horses.length) * TURN;
@@ -586,8 +613,42 @@ function dance(ms) {
   drawLimb("arm-r", "hand-r", onTorso(33, -86), handR, 40, -elbow(handR, chest), (deg) => `rotate(${deg}) scale(1 -1)`);
 }
 
+// Candies Santa drops from the reindeer sleigh. They land on the snow, lie there and fade away.
+const CANDIES = [
+  // Wrapped candy
+  (color) => `<path d="M10 20 L1 11 Q5 20 1 29Z M30 20 L39 11 Q35 20 39 29Z" fill="${color}"/><circle cx="20" cy="20" r="11" fill="${color}"/><path d="M14 12 Q20 20 15 29 M22 10 Q28 20 23 30" fill="none" stroke="#fff" stroke-width="3.5"/>`,
+  // Candy cane
+  (color) => `<path d="M15 36 V14 Q15 5 23 5 Q31 5 31 14" fill="none" stroke-width="11"/><path d="M15 36 V14 Q15 5 23 5 Q31 5 31 14" fill="none" stroke="#fff" stroke-width="6.5"/><path d="M15 36 V14 Q15 5 23 5 Q31 5 31 14" fill="none" stroke="${color}" stroke-width="6.5" stroke-linecap="butt" stroke-dasharray="5 5"/>`,
+  // Lollipop
+  (color) => `<path d="M20 24 V38" stroke-width="7"/><path d="M20 24 V37" stroke="#fff" stroke-width="3"/><circle cx="20" cy="15" r="12" fill="${color}"/><path d="M20 15 Q24 11 26 16 Q25 23 18 22 Q11 19 14 11 Q18 6 24 7" fill="none" stroke="#fff" stroke-width="2.5"/>`,
+];
+function dropCandy() {
+  const scene = $("scene").getBoundingClientRect();
+  const santa = $("santa").getBoundingClientRect();
+  const x = santa.x - scene.x + santa.width * between(0.05, 0.3); // under the sleigh, not the reindeer
+  if (!document.querySelector("#title.on") || x < 0 || x > scene.width - 40) return;
+  const candy = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  candy.setAttribute("viewBox", "0 0 40 40");
+  candy.setAttribute("class", "candy");
+  candy.innerHTML = pick(CANDIES)(pick(["#ff4d5e", "#2f9e62", "#ff6fb5", "#8e5be8", "#ff9a2e", "#2f8fe0"]));
+  const top = scene.height * between(0.84, 0.93);
+  const fall = santa.y - scene.y + santa.height * 0.75 - top;
+  const turn = between(-60, 60);
+  candy.style.cssText = `left:${x}px;top:${top}px`;
+  $("tree").before(candy);
+  candy.animate([
+    { transform: `translateY(${fall}px) rotate(${turn * 6}deg)`, easing: "ease-in" },
+    { transform: `rotate(${turn}deg)`, offset: 0.3, easing: "ease-out" },
+    { transform: `translateY(-14px) rotate(${turn}deg)`, offset: 0.33, easing: "ease-in" },
+    { transform: `rotate(${turn}deg)`, offset: 0.36 },
+    { transform: `rotate(${turn}deg)`, opacity: 1, offset: 0.9 },
+    { transform: `rotate(${turn}deg)`, opacity: 0 },
+  ], 8000).onfinish = () => candy.remove();
+}
+
 // The sled circles the tree: in front of it for half the lap, behind it for the other half.
 let previous = 0;
+let nextCandy = 0;
 function animate(ms) {
   if (celebrating) drawFireworks(Math.min(ms - previous, 50) / 1000);
   previous = ms;
@@ -604,6 +665,10 @@ function animate(ms) {
   $("snowman").style.transform =
     `translateX(-50%) translate(${x}px, ${depth * h * 0.04}px) scale(${1 + depth * 0.15}) scaleX(${facing})`;
   $("snowman").style.zIndex = depth > 0 ? 3 : 1;
+  if (!calm && ms > nextCandy) {
+    dropCandy();
+    nextCandy = ms + 450;
+  }
   requestAnimationFrame(animate);
 }
 requestAnimationFrame(animate);
