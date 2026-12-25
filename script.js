@@ -10,12 +10,12 @@ const SPOTS = [
   [80, 457], [160, 457], [240, 457], [320, 457],
 ];
 
-// Each toy is blank until it is clicked, then shows its name. Listed from the top of the tree down.
+// Each toy is blank until it is clicked, then shows its name; the next click shows a heart. Listed from the top of the tree down.
 // \u00AD marks where a very long word may break.
 const NAMES = [
   "Support", "Hot Line", "Chancellery", "Programming", "Analytics", "Training",
   "Security", "Law", "Quality", "HR",
-  "Finance And Procurement", "Operations", "Personal Data",
+  "Finance", "Operations", "Personal Data",
 ];
 console.assert(NAMES.length === SPOTS.length, "Every toy needs exactly one name");
 
@@ -482,6 +482,7 @@ for (let y = 98; y < BOTTOM; y += 45) {
 }
 
 // Toys
+let topToy = 1;
 SPOTS.forEach(([x, y], i) => {
   const toy = document.createElement("button");
   const [color, ink] = COLORS[i % COLORS.length];
@@ -492,12 +493,29 @@ SPOTS.forEach(([x, y], i) => {
   toy.ariaLabel = `Closed toy ${i + 1}`;
   toy.style.cssText = `left:${x / 4}%;top:${y / 5.6}%;--color:${color};--ink:${ink};--letters:${letters}`;
   toy.onclick = () => {
+    // First click: the name. After that each click swaps the name and a heart.
+    const heart = toy.textContent === name;
     toy.classList.add("open");
-    toy.textContent = name;
-    toy.removeAttribute("aria-label");
+    toy.style.zIndex = ++topToy; // opened toys touch: the last one clicked stays in front
+    toy.classList.toggle("heart", heart);
+    toy.textContent = heart ? "♥\uFE0E" : name;
+    toy.ariaLabel = heart ? `${name}: heart` : name;
   };
   $("tree").append(toy);
 });
+
+// The star says thank you
+$("star-button").onclick = () => {
+  $("thanks").textContent = "Thank You";
+  $("thanks").getAnimations().forEach((a) => a.cancel());
+  $("thanks").animate([
+    { opacity: 0, transform: "translate(-50%, 60%) scale(.2)" },
+    { opacity: 1, transform: "translate(-50%, 0) scale(1.15)", offset: 0.08 },
+    { opacity: 1, transform: "translate(-50%, 0)", offset: 0.12 },
+    { opacity: 1, transform: "translate(-50%, 0)", offset: 0.9 },
+    { opacity: 0, transform: "translate(-50%, 0)" },
+  ], 5000).onfinish = () => { $("thanks").textContent = ""; };
+};
 
 // Wishes that fall with the snowflakes. Keep them to one or two short words.
 const WISHES = [

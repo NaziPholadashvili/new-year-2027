@@ -117,8 +117,8 @@ body:has(#title.on) #santa { visibility: visible; animation: fly 24s linear 3s i
   position: absolute;
   z-index: 2;
   left: 50%;
-  bottom: 5%;
-  width: min(58cqw, 58cqh);
+  bottom: 18%;
+  width: min(43cqw, 43cqh);
   aspect-ratio: 400 / 560;
   transform: translateX(-50%);
   container-type: inline-size;
@@ -131,7 +131,41 @@ body:has(#title.on) #santa { visibility: visible; animation: fly 24s linear 3s i
   background: radial-gradient(closest-side, #4d7099aa, #4d709900);
 }
 #fir, #tree svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The star shines like a sun: rays turn and stretch in two alternating sets around a pulsing glow */
+#tree svg { overflow: visible; pointer-events: none; }
+#shine, #rays, #rays path { transform-origin: 200px 42px; }
+#shine { animation: glow-pulse 1.6s ease-in-out infinite alternate; }
+#rays { animation: spin 24s linear infinite; }
+#rays path { animation: ray .8s ease-in-out infinite alternate; }
+#rays path + path { animation-direction: alternate-reverse; }
+@keyframes glow-pulse { from { opacity: .45; transform: scale(.8); } to { opacity: .85; transform: scale(1.05); } }
+@keyframes ray { from { opacity: .45; transform: scale(.75); } to { opacity: 1; transform: scale(1.1); } }
 #star { transform-origin: 200px 42px; filter: drop-shadow(0 0 10px #ffc94d); animation: twinkle 1.6s ease-in-out infinite alternate; }
+
+#star-button {
+  position: absolute;
+  left: 50%;
+  top: 7.5%;
+  width: 26cqw;
+  height: 26cqw;
+  translate: -50% -50%;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+#thanks {
+  position: absolute;
+  left: 50%;
+  bottom: 103%;
+  transform: translateX(-50%);
+  font: bold clamp(2rem, 13cqw, 3.4rem)/1 "Trebuchet MS", "Segoe UI", sans-serif;
+  white-space: nowrap;
+  color: #ffe066;
+  -webkit-text-stroke: .16em #16243a;
+  paint-order: stroke fill;
+  pointer-events: none;
+}
 
 .toy {
   position: absolute;
@@ -202,15 +236,17 @@ body:has(#title.on) #santa { visibility: visible; animation: fly 24s linear 3s i
 }
 @keyframes blink { 0%, 45%, 100% { opacity: 1; } 60%, 80% { opacity: .06; } }
 .toy:hover:not(.open) { scale: 1.2; z-index: 1; }
-.toy.open { width: 16.5cqw; height: 16.5cqw; font-size: min(3.3cqw, 26cqw / var(--letters)); box-shadow: 0 0 14px 4px #ffe48a; }
+.toy.open { width: 19.5cqw; height: 19.5cqw; font-size: min(4.2cqw, 30cqw / var(--letters)); box-shadow: 0 0 14px 4px #ffe48a; }
+.toy.open.heart { font-size: 12cqw; color: #ff2e63; -webkit-text-stroke: .14em #fff; paint-order: stroke fill; animation: heart-in .5s ease-out; }
+@keyframes heart-in { from { font-size: 2cqw; } 60% { font-size: 14cqw; } }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 /* Snowman: script.js moves the sled around the tree and poses the dancer */
 #snowman {
   position: absolute;
   left: 50%;
-  bottom: 5%;
-  width: min(43cqw, 44cqh);
+  bottom: 15%;
+  width: min(32cqw, 33cqh);
   transform-origin: bottom;
   pointer-events: none;
 }
@@ -294,10 +330,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @media (max-width: 1000px) {
   body { grid-template-rows: auto minmax(0, 1fr) auto; }
   #music { position: relative; inset: auto; width: min(300px, 100%); margin: 0 auto 8px; }
-  #tree { width: min(70cqw, 58cqh); }
+  #tree { width: min(60cqw, 47cqh); }
   #snow i:nth-child(even) { display: none; }
-  /* The tree is small here: opened toys need more room for readable text */
-  .toy.open { width: 19cqw; height: 19cqw; font-size: min(3.9cqw, 31cqw / var(--letters)); }
   /* Bring the rides out from behind the tree */
   #ferris { translate: -140px 0px; }
   #carousel { translate: 95px -25px; }
@@ -308,5 +342,5 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   #snow i { animation-duration: 40s !important; }
   #sky, #santa { display: none; }
-  #title.on > *, #title.on #year, #countdown .figure, .figure svg, .limb, #wheel, .cabin, .lamp, .fairy circle, .flame, .candle, #star, .bulb::after, #snow i.heart::before { animation: none; }
+  #title.on > *, #title.on #year, #countdown .figure, .figure svg, .limb, #wheel, .cabin, .lamp, .fairy circle, .flame, .candle, #star, #shine, #rays, #rays path, .bulb::after, #snow i.heart::before, .toy.heart { animation: none; }
 }
