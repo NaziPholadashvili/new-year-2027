@@ -6,7 +6,7 @@ body {
   height: 100dvh;
   overflow: hidden;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   font-family: "Trebuchet MS", "Segoe UI", sans-serif;
   color: #fff;
   text-align: center;
@@ -235,9 +235,6 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 #music-error { padding: 12px; border-radius: 10px; background: #7d1f2a; }
 #music-error a { color: #fff; }
 
-/* Footer: written on the snow */
-footer { position: relative; padding: 2px 16px 10px; color: #d62f3a; font-size: clamp(1.3rem, 2.4vw, 1.9rem); font-weight: bold; letter-spacing: .04em; }
-
 /* Start screen */
 #start {
   position: fixed;
@@ -260,7 +257,7 @@ footer { position: relative; padding: 2px 16px 10px; color: #d62f3a; font-size: 
 #start span { display: block; font-size: 4rem; }
 
 @media (max-width: 1000px) {
-  body { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  body { grid-template-rows: auto minmax(0, 1fr) auto; }
   #music { position: relative; inset: auto; width: min(300px, 100%); margin: 0 auto 8px; }
   #tree { width: min(80cqw, 66cqh); }
   #snow i:nth-child(even) { display: none; }
