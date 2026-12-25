@@ -15,7 +15,7 @@ const SPOTS = [
 const NAMES = [
   "Support", "Hot Line", "Chancellery", "Development", "Analytics", "Training Center",
   "System Adminis\u00ADtration", "Law Department", "Quality Assurance", "Human Resources",
-  "Finance And Procurement", "Operation Department", "Personal Data",
+  "Finance And Procurement", "Operational Department", "Personal Data",
 ];
 console.assert(NAMES.length === SPOTS.length, "Every toy needs exactly one name");
 
