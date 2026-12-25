@@ -13,9 +13,9 @@ const SPOTS = [
 // Each toy is blank until it is clicked, then shows its name. Listed from the top of the tree down.
 // \u00AD marks where a very long word may break.
 const NAMES = [
-  "Support", "Hot Line", "Chancellery", "Programming", "Analytics", "Training Center",
-  "System Adminis\u00ADtration", "Law Department", "Quality Assurance", "Human Resources",
-  "Finance And Procurement", "Operational Department", "Personal Data",
+  "Support", "Hot Line", "Chancellery", "Programming", "Analytics", "Training",
+  "Security", "Law", "Quality", "HR",
+  "Finance And Procurement", "Operations", "Personal Data",
 ];
 console.assert(NAMES.length === SPOTS.length, "Every toy needs exactly one name");
 
