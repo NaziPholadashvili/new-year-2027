@@ -1,0 +1,277 @@
+* { box-sizing: border-box; margin: 0; }
+
+/* On html too, so body itself clips: phones widen the page for anything that enters from the side */
+html { overflow: hidden; }
+body {
+  height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  color: #fff;
+  text-align: center;
+  background: linear-gradient(#1b2a6b, #3b6fc4 70%);
+}
+
+header { position: relative; padding: 20px 16px 8px; z-index: 5; }
+h1 {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .4em;
+  font-size: clamp(1.5rem, 4vw, 2.8rem);
+  white-space: nowrap;
+  visibility: hidden;
+}
+#title.on { visibility: visible; }
+#title.on > :first-child { animation: appear .7s ease-out; }
+@keyframes appear { from { opacity: 0; transform: scale(.3); } 70% { opacity: 1; transform: scale(1.12); } }
+
+/* Walking figures of the year. script.js brings them on stage; here they swing their arms and legs. */
+#year { display: flex; }
+#title.on #year { animation: walk-in 2.5s linear, stroll 3s ease-in-out 2.5s infinite alternate; }
+@keyframes walk-in { from { transform: translateX(100vw); } to { transform: translateX(-.15em); } }
+.figure { width: 1.25em; }
+.figure svg { display: block; width: 100%; overflow: visible; animation: bob .28s ease-in-out infinite alternate; }
+.digit { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.limb { fill: none; stroke: #f4f7fb; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; animation: swing .56s ease-in-out infinite alternate; }
+.limb.back { animation-direction: alternate-reverse; }
+@keyframes swing { from { transform: rotate(-30deg); } to { transform: rotate(30deg); } }
+@keyframes bob { to { transform: translateY(-4%) rotate(2deg); } }
+@keyframes stroll { from { transform: translateX(-.15em); } to { transform: translateX(.35em); } }
+
+/* Countdown: fills the header until the title takes its place */
+#title:not(.on) + #hint { visibility: hidden; }
+#countdown {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: clamp(2.2rem, 6vw, 4.2rem);
+  pointer-events: none;
+}
+#countdown .figure { animation: count 1s ease-out both; }
+@keyframes count {
+  0% { opacity: 0; transform: scale(.2); }
+  20% { opacity: 1; transform: scale(1.12); }
+  32%, 85% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: scale(1.4); }
+}
+
+#sky { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#hint { min-height: 1.5em; margin-top: 6px; font-size: 1.15rem; }
+
+/* Scene */
+#scene { position: relative; container-type: size; }
+/* Snowy ground: starts under the tree and runs past the bottom of the page */
+#scene::before {
+  content: "";
+  position: absolute;
+  inset: 80% 0 -100vh;
+  background: linear-gradient(#fff, #d3e6f7 30vh);
+}
+
+#land { position: absolute; left: 0; bottom: 19.8%; width: 100%; height: 36%; overflow: visible; clip-path: inset(-100% 0 0); }
+#wheel { animation: spin 26s linear infinite; }
+.cabin { animation: spin 26s linear infinite reverse; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.lamp { animation: lamp .5s steps(1) infinite alternate; }
+.lamp:nth-child(even) { animation-delay: -.5s; }
+@keyframes lamp { 50% { fill: #ff7ad9; } }
+
+/* Santa crosses the sky when the new year has come */
+#santa { position: absolute; top: 10%; left: 0; width: clamp(150px, 21cqw, 290px); overflow: visible; visibility: hidden; }
+body:has(#title.on) #santa { visibility: visible; animation: fly 24s linear 3s infinite both; }
+@keyframes fly {
+  0% { transform: translate(-100%, 60%) rotate(-6deg); }
+  20% { transform: translate(15cqw, 0) rotate(-3deg); }
+  40% { transform: translate(55cqw, 25%) rotate(4deg); }
+  65%, 100% { transform: translate(105cqw, -60%) rotate(-8deg); }
+}
+
+#tree {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 5%;
+  width: min(66cqw, 66cqh);
+  aspect-ratio: 400 / 560;
+  transform: translateX(-50%);
+  container-type: inline-size;
+}
+/* Shadow on the snow */
+#tree::before {
+  content: "";
+  position: absolute;
+  inset: 91% 4% -3%;
+  background: radial-gradient(closest-side, #4d7099aa, #4d709900);
+}
+#fir, #tree svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#star { transform-origin: 200px 42px; filter: drop-shadow(0 0 10px #ffc94d); animation: twinkle 1.6s ease-in-out infinite alternate; }
+
+.toy {
+  position: absolute;
+  width: 10.5cqw;
+  height: 10.5cqw;
+  padding: 0;
+  translate: -50% -50%;
+  border: 0;
+  border-radius: 50%;
+  /* Glass ball: window highlight, light bounced off the snow, then the shaded colour */
+  background:
+    radial-gradient(ellipse 22% 14% at 33% 20%, #fffffff2, #fff0),
+    radial-gradient(circle at 50% 108%, #ffffff66, #fff0 34%),
+    radial-gradient(circle at 36% 28%, color-mix(in srgb, var(--color), #fff 30%), var(--color) 48%, color-mix(in srgb, var(--color), #000 55%) 100%);
+  box-shadow: 0 5px 9px #000a;
+  color: var(--ink);
+  font: bold min(2.9cqw, 23cqw / var(--letters))/1 "Trebuchet MS", "Segoe UI", sans-serif;
+  cursor: pointer;
+  transition: scale .2s, width .3s, height .3s;
+}
+.toy::before {
+  content: "";
+  position: absolute;
+  left: 40%;
+  top: -10%;
+  width: 20%;
+  height: 13%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #8a6416, #ffe9a3 40%, #b98a25);
+}
+.toy::after {
+  content: "";
+  position: absolute;
+  left: 42%;
+  top: -21%;
+  width: 16%;
+  height: 14%;
+  border: 1px solid #e8c65a;
+  border-radius: 50%;
+}
+
+/* Light bulb: dark coloured glass, a socket, and a lit layer that switches on and off */
+.bulb {
+  position: absolute;
+  width: 2cqw;
+  height: 3cqw;
+  translate: -50% 0;
+  transform-origin: top;
+  border-radius: 45% 45% 50% 50% / 30% 30% 70% 70%;
+  background: color-mix(in srgb, var(--glow), #000 55%);
+  pointer-events: none;
+}
+.bulb::before {
+  content: "";
+  position: absolute;
+  inset: -28% 22% 88%;
+  border-radius: 1px;
+  background: #0f3a20;
+}
+.bulb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 55%, #fff 8%, color-mix(in srgb, var(--glow), #fff 45%) 38%, var(--glow) 80%);
+  box-shadow: 0 0 1.6cqw .5cqw var(--glow), 0 0 6cqw 2cqw color-mix(in srgb, var(--glow), transparent 55%);
+  animation: blink var(--pace) ease-in-out var(--shift) infinite;
+}
+@keyframes blink { 0%, 45%, 100% { opacity: 1; } 60%, 80% { opacity: .06; } }
+.toy:hover:not(.open) { scale: 1.2; z-index: 1; }
+.toy.open { width: 14.5cqw; height: 14.5cqw; box-shadow: 0 0 14px 4px #ffe48a; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* Snowman: script.js moves the sled around the tree and poses the dancer */
+#snowman {
+  position: absolute;
+  left: 50%;
+  bottom: 5%;
+  width: min(53cqw, 54cqh);
+  transform-origin: bottom;
+  pointer-events: none;
+}
+#snowman svg { display: block; width: 100%; overflow: visible; }
+.arm path, .leg path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.arm path { stroke: #f4f9fe; stroke-width: 19; }
+.arm path:first-child { stroke: #16243a; stroke-width: 26; }
+.leg path { stroke: #2f62c9; stroke-width: 25; }
+.leg path:first-child { stroke: #16243a; stroke-width: 32; }
+.ink { stroke: #16243a; stroke-width: 3.5; stroke-linejoin: round; }
+#tail { transform-origin: 10px -100px; animation: wave .5s ease-in-out infinite alternate; }
+#mouth { transform-origin: 146px 98px; transform: scaleY(.45); }
+#notes text { opacity: 0; }
+.singing #mouth { animation: sing .27s ease-in-out infinite alternate; }
+.singing #notes text { animation: note 2s linear infinite; }
+.singing #notes text:nth-child(2) { animation-delay: .7s; }
+.singing #notes text:nth-child(3) { animation-delay: 1.3s; }
+
+@keyframes wave { from { transform: rotate(-16deg); } to { transform: rotate(20deg); } }
+@keyframes sing { from { transform: scaleY(.3); } to { transform: scaleY(1.3); } }
+@keyframes note { 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-70px); } }
+@keyframes twinkle { to { transform: scale(1.18);  } }
+
+/* Snowfall */
+/* The mask fades flakes in below the title so their wishes never cross it */
+#snow { position: fixed; inset: 0; pointer-events: none; mask-image: linear-gradient(transparent 130px, #000 200px); }
+#snow i {
+  position: absolute;
+  top: -90px;
+  width: 5.5em; /* two-word wishes wrap onto two lines */
+  font: normal bold .8rem/1.1 "Trebuchet MS", "Segoe UI", sans-serif;
+  text-align: center;
+  opacity: .85;
+  animation: fall linear infinite;
+}
+#snow i::before { content: "❄\FE0E"; display: block; font-size: 2.6em; line-height: 1; }
+#snow i.heart { opacity: 1; }
+#snow i.heart::before { content: "♥\FE0E"; color: #ff4d7d; font-size: 3.2em; line-height: .82; animation: pop .5s ease-out; }
+@keyframes pop { from { transform: scale(.2); } 50% { transform: scale(1.6); } }
+@keyframes fall { to { transform: translate(40px, calc(100vh + 100px)); } }
+
+/* Music: YouTube requires a visible player of at least 200x200 */
+#music { position: fixed; right: 16px; top: 16px; width: 200px; z-index: 6; }
+#player { display: block; width: 100%; height: 200px; border: 0; border-radius: 10px; }
+#music-error { padding: 12px; border-radius: 10px; background: #7d1f2a; }
+#music-error a { color: #fff; }
+
+/* Start screen */
+#start {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: #071a33b3;
+}
+#start[hidden] { display: none; }
+#start button {
+  padding: 24px 36px;
+  border: 0;
+  border-radius: 20px;
+  background: #d62f3a;
+  color: #fff;
+  font: bold 1.4rem "Trebuchet MS", "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+#start span { display: block; font-size: 4rem; }
+
+@media (max-width: 1000px) {
+  body { grid-template-rows: auto minmax(0, 1fr) auto; }
+  #music { position: relative; inset: auto; width: min(300px, 100%); margin: 0 auto 8px; }
+  #tree { width: min(80cqw, 66cqh); }
+  #snow i:nth-child(even) { display: none; }
+  /* The tree is small here: opened toys need more room for readable text */
+  .toy.open { width: 17cqw; height: 17cqw; font-size: min(3.4cqw, 27cqw / var(--letters)); }
+  /* Bring the rides out from behind the tree */
+  #ferris { translate: -140px 0px; }
+  #carousel { translate: 95px -25px; }
+  #sameba { translate: -8px -40px; }
+  #tv-tower { translate: -470px 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #snow i { animation-duration: 40s !important; }
+  #sky, #santa { display: none; }
+  #title.on > *, #title.on #year, #countdown .figure, .figure svg, .limb, #wheel, .cabin, .lamp, #star, .bulb::after, #snow i.heart::before { animation: none; }
+}
