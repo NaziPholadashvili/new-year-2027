@@ -256,11 +256,31 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .arm path:first-child { stroke: #16243a; stroke-width: 26; }
 .leg path { stroke: #2f62c9; stroke-width: 25; }
 .leg path:first-child { stroke: #16243a; stroke-width: 32; }
+/* People who walk in and dance in front of the tree, in two rows */
+.person .arm path:last-child { stroke: var(--sleeve); stroke-width: 16; }
+.person .leg path:last-child { stroke: var(--leg); }
+.person {
+  --size: 17;
+  position: absolute;
+  z-index: 5;
+  bottom: 1%;
+  width: min(calc(var(--size) * 1cqh), calc(var(--size) * .8cqw));
+  visibility: hidden;
+  transform: translateX(-50%) translateX(var(--from));
+  pointer-events: none;
+}
+.person.back { z-index: 4; bottom: 7%; }
+.person.in { visibility: visible; transform: translateX(-50%); transition: transform 3s linear; }
+.person svg { display: block; width: 100%; overflow: visible; }
+#leader { --size: 20; }
+#boy { --size: 17.5; }
 .ink { stroke: #16243a; stroke-width: 3.5; stroke-linejoin: round; }
 #tail { transform-origin: 10px -100px; animation: wave .5s ease-in-out infinite alternate; }
 #mouth { transform-origin: 146px 98px; transform: scaleY(.45); }
 #notes text { opacity: 0; }
 .singing #mouth { animation: sing .27s ease-in-out infinite alternate; }
+.song, .singing .smile { opacity: 0; }
+.singing .song { opacity: 1; transform-box: fill-box; transform-origin: center; animation: sing .27s ease-in-out infinite alternate; }
 .singing #notes text { animation: note 2s linear infinite; }
 .singing #notes text:nth-child(2) { animation-delay: .7s; }
 .singing #notes text:nth-child(3) { animation-delay: 1.3s; }

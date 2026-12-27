@@ -615,20 +615,193 @@ function torsoPoints(hips, degrees) {
 // Elbows hang below a low hand and point outwards under a raised one.
 const elbow = (hand, chest) => Math.max(-1, Math.min(1, (hand[1] - chest[1] + 20) / 25));
 
-function dance(ms) {
-  const p = poseAt(ms / BEAT_MS);
+// `who` is the prefix of the ids: "" for the snowman, "boy-", "woman3-"... for the people
+function pose(who, p) {
   const hips = [165 + p.hips[0], 238 + p.hips[1]];
   const onTorso = torsoPoints(hips, p.lean);
   const chest = onTorso(0, -84);
   const handL = at(chest, p.handL);
   const handR = at(chest, p.handR);
 
-  $("torso").setAttribute("transform", `translate(${hips}) rotate(${p.lean})`);
-  $("head").setAttribute("transform", `translate(0 -134) rotate(${p.head} 0 30)`);
-  drawLimb("leg-l", "boot-l", [hips[0] - 14, hips[1] + 6], at([147, 327], p.footL), 47, 1, () => "");
-  drawLimb("leg-r", "boot-r", [hips[0] + 14, hips[1] + 6], at([183, 327], p.footR), 47, -1, () => "scale(-1 1)");
-  drawLimb("arm-l", "hand-l", onTorso(-33, -86), handL, 40, elbow(handL, chest), (deg) => `rotate(${deg})`);
-  drawLimb("arm-r", "hand-r", onTorso(33, -86), handR, 40, -elbow(handR, chest), (deg) => `rotate(${deg}) scale(1 -1)`);
+  $(who + "torso").setAttribute("transform", `translate(${hips}) rotate(${p.lean})`);
+  $(who + "head").setAttribute("transform", `translate(0 -134) rotate(${p.head} 0 30)`);
+  drawLimb(who + "leg-l", who + "boot-l", [hips[0] - 14, hips[1] + 6], at([147, 327], p.footL), 47, 1, () => "");
+  drawLimb(who + "leg-r", who + "boot-r", [hips[0] + 14, hips[1] + 6], at([183, 327], p.footR), 47, -1, () => "scale(-1 1)");
+  drawLimb(who + "arm-l", who + "hand-l", onTorso(-33, -86), handL, 40, elbow(handL, chest), (deg) => `rotate(${deg})`);
+  drawLimb(who + "arm-r", who + "hand-r", onTorso(33, -86), handR, 40, -elbow(handR, chest), (deg) => `rotate(${deg}) scale(1 -1)`);
+}
+
+// People who walk in and join the dance: the leader when the snowman has sung "Feliz Navidad"
+// three times, then the boy, and nine women ten seconds after him.
+// Seconds into the song; measure again if VIDEO_ID changes.
+const LEADER_AT = 21;
+const BOY_AT = 25;
+const WOMEN_AT = 35;
+const WALK_MS = 3000; // same as the transition of .person
+
+const SKIN = "#ffd3b0";
+// left: place on the stage in %; clothes, hair and hairstyle
+const PEOPLE = [
+  { id: "leader", at: LEADER_AT, left: 45.5, clothes: "#e23645", hair: "#4a2817", style: "long" },
+  { id: "boy", at: BOY_AT, left: 55, clothes: "#ffb52e", hair: "#6b3b1f" },
+  ...[
+    [4, "#ff5fa8", "#6b3b1f", "long"], [12, "#8e5be8", "#e0a030", "bob"], [20, "#2f9e62", "#2b1c14", "bun"],
+    [28, "#2fb3c9", "#b5522b", "long"], [36, "#ff9a2e", "#2b1c14", "bob"], [65, "#2f7fd6", "#e0a030", "long"],
+    [75, "#d94fa0", "#2b1c14", "bun"], [85, "#23a466", "#6b3b1f", "bob"], [95, "#b04fd0", "#b5522b", "long"],
+  ].map(([left, clothes, hair, style], i) => ({ id: `woman${i}`, at: WOMEN_AT, left, clothes, hair, style, back: i % 2 === 1 })),
+];
+
+const HAIR_BEHIND = {
+  long: "M-30 -14 Q-44 30 -34 52 H34 Q44 30 30 -14Z",
+  bob: "M-31 -12 Q-42 18 -34 28 H34 Q42 18 31 -12Z",
+  bun: "M-14 -34 Q-18 -60 0 -60 Q18 -60 14 -34Z",
+};
+
+function drawPerson({ id, clothes, hair, style }) {
+  const limb = (name) => `<path id="${id}-${name}-edge"/><path id="${id}-${name}"/>`;
+  const shoe = style
+    ? '<path d="M-20 9 Q-20 0 -6 -5 L-8 -10 H9 V9 H4 L1 3 L-6 9Z"/>'
+    : '<path d="M-22 9 Q-24 -3 -9 -6 L-11 -14 H12 V9Z"/><path d="M-22 7 H12" stroke="#fff"/>';
+  const outfit = style
+    ? `<path class="ink" d="M-33 -84 Q-36 -99 -18 -101 Q0 -86 18 -101 Q36 -99 33 -84 L21 -42 L40 34 Q0 48 -40 34 L-21 -42Z" fill="${clothes}"/>
+      <path d="M-20 -42 H20" stroke="${id === "leader" ? "#ffd21f" : "#fff"}" stroke-width="7"/>
+      ${id === "leader" ? '<path d="M-15 -99 Q0 -76 15 -99" fill="none" stroke="#ffd21f" stroke-width="4"/><circle cy="-84" r="5" fill="#ffd21f"/>' : ""}`
+    : `<path class="ink" d="M-24 -14 H24 L27 12 Q0 24 -27 12Z" fill="#33456f"/>
+      <path class="ink" d="M-36 -82 Q-40 -99 -20 -101 Q0 -90 20 -101 Q40 -99 36 -82 L27 -34 V-6 H-27 V-34Z" fill="${clothes}"/>
+      <path d="M-30 -58 H30 M-28 -44 H28" stroke="#fff" stroke-width="6"/>`;
+  const face = style
+    ? `<path class="ink" d="M-31 0 Q-37 -39 0 -40 Q37 -39 31 0 Q27 -18 8 -25 Q-10 -12 -26 -12 Q-30 -8 -31 0Z" fill="${hair}"/>
+      <path d="M-18 -3 L-13 -6 M18 -3 L13 -6" stroke="#1d2733" stroke-width="2.5"/>
+      <path class="smile" d="M-10 13 Q0 16 10 13 Q7 23 0 23 Q-7 23 -10 13Z" fill="#fff" stroke="#c4263a" stroke-width="3"/>`
+    : `<path class="ink" d="M-34 -2 Q-40 -42 0 -43 Q40 -42 34 -2 Q28 -16 18 -20 Q-2 -8 -24 -19 Q-31 -14 -34 -2Z" fill="${hair}"/>
+      <path class="ink smile" d="M-12 13 Q0 17 12 13 Q9 26 0 26 Q-9 26 -12 13Z" fill="#fff"/>`;
+  return `<svg viewBox="40 20 250 325">
+    <g class="leg">${limb("leg-l")}</g><g class="leg">${limb("leg-r")}</g>
+    <g class="ink" fill="${style ? clothes : "#e23645"}"><g id="${id}-boot-l">${shoe}</g><g id="${id}-boot-r">${shoe}</g></g>
+    <g id="${id}-torso">
+      ${style ? `<path class="ink" transform="translate(0 -134)" d="${HAIR_BEHIND[style]}" fill="${hair}"/>` : ""}
+      <path class="ink" d="M-9 -112 H9 V-92 H-9Z" fill="${SKIN}"/>
+      ${outfit}
+      <g id="${id}-head">
+        <circle class="ink" r="${style ? 30 : 33}" fill="${SKIN}"/>
+        <g fill="#ff9aa8" opacity=".7"><circle cx="-19" cy="11" r="6"/><circle cx="19" cy="11" r="6"/></g>
+        <g fill="#1d2733"><ellipse cx="-11" cy="2" rx="4" ry="5.5"/><ellipse cx="11" cy="2" rx="4" ry="5.5"/></g>
+        ${face}
+        <ellipse class="song" cy="18" rx="7" ry="7.5" fill="#7d1f2a" stroke="${style ? "#c4263a" : "#16243a"}" stroke-width="3"/>
+      </g>
+    </g>
+    <g class="arm">${limb("arm-l")}</g><g class="arm">${limb("arm-r")}</g>
+    <g class="ink" fill="${SKIN}"><g id="${id}-hand-l"><circle cx="7" r="9"/></g><g id="${id}-hand-r"><circle cx="7" r="9"/></g></g>
+  </svg>`;
+}
+
+for (const person of PEOPLE) {
+  const el = document.createElement("div");
+  el.className = `person${person.back ? " back" : ""}`;
+  el.id = person.id;
+  // They come from the nearer side; the boy from the right, to meet the leader in the middle.
+  el.style.cssText = `left:${person.left}%;--from:${person.left < 50 ? -60 : 60}cqw;` +
+    `--sleeve:${person.clothes};--leg:${person.style ? SKIN : "#33456f"}`;
+  el.innerHTML = drawPerson(person);
+  $("people").append(el);
+}
+
+// Their dance, one pose per beat, copied from the children in youtube.com/watch?v=n02i7XcC29M.
+// Same numbers as in MOVES; left and right are the viewer's.
+const step = (hips, lean, head, footL, footR, handL, handR) => ({ hips, lean, head, footL, footR, handL, handR });
+const flip = ({ hips, lean, head, footL, footR, handL, handR }) => {
+  const x = ([a, b]) => [-a, b];
+  return step(x(hips), -lean, -head, x(footR), x(footL), x(handR), x(handL));
+};
+const flipAll = (steps) => steps.map(flip);
+const STAND = [0, 0];
+const WIDE_L = [-28, 0];
+const WIDE_R = [28, 0];
+
+// Hand at the mouth, calling, swaying from side to side
+const call = step([12, -6], 6, 10, STAND, STAND, [-44, 40], [24, -34]);
+const callBack = step([-12, -4], -4, -6, STAND, STAND, [-44, 40], [22, -32]);
+// Hands rolling in front of the belly
+const roll = step([-8, -3], -4, -6, STAND, STAND, [-14, 44], [16, 14]);
+// Lunge to the right, both arms thrown out that way, then pulled back low
+const swingOut = step([18, 1], 8, 6, WIDE_L, WIDE_R, [38, -14], [84, -26]);
+const swingIn = step([8, 3], 2, 0, WIDE_L, WIDE_R, [-4, 38], [40, 34]);
+// Arms up in a V, one knee lifted, then two small steps with the arms down
+const cheer = step([6, -9], 0, 6, STAND, [-10, -38], [-92, -66], [92, -66]);
+const cheerDown = step([0, -5], 0, 0, [0, -12], STAND, [-46, 40], [46, 40]);
+// Running on the spot with folded arms
+const run = step([5, -7], 4, 6, STAND, [6, -30], [22, 6], [-20, -4]);
+// Wide stance, arms open low
+const open = step([0, -2], 0, 0, WIDE_L, WIDE_R, [-112, 14], [112, 14]);
+const openDip = step([0, 6], 0, 0, WIDE_L, WIDE_R, [-108, 34], [108, 34]);
+// One arm draws a big half circle over the head, the other hand is on the hip
+const sweep = [
+  [[4, 40], 6, 14], [[44, 6], 12, 18], [[30, -58], 8, 10], [[-30, -84], 0, 0],
+  [[-96, -50], -8, -14], [[-112, -8], -12, -16], [[-106, 26], -12, -14], [[-84, 60], -4, -6],
+].map(([hand, lean, x]) => step([x, 1], lean, lean, WIDE_L, WIDE_R, hand, [40, 48]));
+// Hands crossed in front of the chest, shaking, then swaying with open arms
+const shake = step([-6, 4], -4, -6, WIDE_L, WIDE_R, [20, 0], [-16, -10]);
+const sway = step([16, 3], 11, 10, WIDE_L, WIDE_R, [-98, -44], [104, 22]);
+// Clapping on one side
+const clap = step([12, 0], 6, 8, WIDE_L, WIDE_R, [44, -14], [62, -22]);
+const clapOpen = step([6, 3], 2, 2, WIDE_L, WIDE_R, [6, 4], [96, -46]);
+
+const DANCE = [
+  call, callBack, call, callBack, roll, flip(roll), roll, flip(roll),
+  swingOut, swingIn, swingOut, swingIn, ...flipAll([swingOut, swingIn, swingOut, swingIn]),
+  cheer, cheer, cheerDown, flip(cheerDown), ...flipAll([cheer, cheer, cheerDown]), cheerDown,
+  run, flip(run), run, flip(run), open, openDip, open, openDip,
+  ...sweep, ...flipAll(sweep),
+  shake, flip(shake), shake, sway, flip(sway), sway, flip(sway), sway,
+  clap, clapOpen, clap, clapOpen, ...flipAll([clap, clapOpen, clap, clapOpen]),
+];
+
+function danceAt(beat) {
+  const n = Math.floor(beat);
+  const from = DANCE[n % DANCE.length];
+  const to = DANCE[(n + 1) % DANCE.length];
+  const t = Math.min(1, (beat - n) * 1.4); // arrive early and hold the pose a moment
+  return Object.fromEntries(Object.keys(from).map((k) => [k, mix(from[k], to[k], t * t * (3 - 2 * t))]));
+}
+
+function dancePeople(ms) {
+  const beat = ms / BEAT_MS;
+  const time = player?.getCurrentTime?.() ?? 0;
+  const stride = Math.sin(Math.PI * beat);
+  const swing = Math.cos(Math.PI * beat);
+  const walking = {
+    hips: [0, -3 - 6 * Math.abs(swing)], lean: 0, head: 0,
+    footL: [18 + 30 * stride, -18 * up(-swing)], footR: [-18 - 30 * stride, -18 * up(swing)],
+    handL: [-30 - 24 * stride, 48], handR: [30 - 24 * stride, 48],
+  };
+  for (const person of PEOPLE) {
+    if (!person.came && time >= person.at) {
+      person.came = ms;
+      $(person.id).classList.add("in");
+    }
+    if (!person.came) continue;
+    // Everyone counts from the leader's first step, so they all do the same move.
+    const dancing = ms - person.came > WALK_MS;
+    pose(person.id + "-", dancing ? danceAt((ms - PEOPLE[0].came - WALK_MS) / BEAT_MS) : walking);
+  }
+}
+
+// Seconds of the song in which words are sung; measure again if VIDEO_ID changes.
+const WORDS = [
+  [12.6, 14.1], [15.7, 17.3], [19, 23.4], [25.5, 27], [28.6, 30.1], [31.9, 36.2],
+  [37.9, 40.7], [41.1, 43.8], [44.3, 46.6], [47.1, 50.3], [50.8, 53.6], [54.1, 56.8],
+  [57.3, 59.6], [60.1, 63.9], [64.7, 66.2], [67.8, 69.3], [71, 75.5], [77.6, 79.1],
+  [80.7, 82.2], [83.9, 88.3], [89.8, 92.6], [93.1, 95.8], [96.3, 98.6], [99.1, 102.3],
+  [102.8, 105.6], [106.1, 108.7], [109.3, 111.5], [112.1, 115.4], [116.3, 117.8], [119.4, 120.9],
+  [122.5, 127.1], [129.1, 130.6], [132.2, 133.7], [135.5, 139.8], [141.3, 144.1], [144.7, 147.3],
+  [147.8, 150.1], [150.6, 153.8], [154.4, 157.1], [157.7, 160.3], [160.8, 162.7], [163.2, 167],
+  [167.8, 169.3], [170.9, 172.1],
+];
+function wordsNow() {
+  // YouTube loads later than the page, so the player may not exist yet
+  if (!player?.getPlayerState || player.getPlayerState() !== YT.PlayerState.PLAYING) return false;
+  const time = player.getCurrentTime();
+  return WORDS.some(([from, to]) => time >= from && time < to);
 }
 
 // Candies Santa drops from the reindeer sleigh. They land on the snow, lie there and fade away.
@@ -670,7 +843,9 @@ let nextCandy = 0;
 function animate(ms) {
   if (celebrating) drawFireworks(Math.min(ms - previous, 50) / 1000);
   previous = ms;
-  dance(ms);
+  pose("", poseAt(ms / BEAT_MS));
+  dancePeople(ms);
+  document.body.classList.toggle("singing", wordsNow());
   ride(calm ? 1000 : ms);
 
   const lap = ms / 2600;
@@ -714,7 +889,6 @@ window.onYouTubeIframeAPIReady = () => {
       },
       onStateChange({ data }) {
         const playing = data === YT.PlayerState.PLAYING;
-        document.body.classList.toggle("singing", playing);
         if (playing) {
           $("start").hidden = true;
           startShow();
