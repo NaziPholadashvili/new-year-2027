@@ -516,6 +516,7 @@ async function openToys() {
       toy.click();
       await wait(1000);
     }
+    if (songOver) return;
     if (!toy.classList.contains("heart")) toy.click();
     keepSwapping(toy);
   }
@@ -524,11 +525,11 @@ async function openToys() {
 async function keepSwapping(toy) {
   while (!songOver) {
     await wait(2000);
-    if (!songOver || !toy.classList.contains("heart")) toy.click(); // at the end every toy shows its heart
+    if (!songOver) toy.click();
   }
 }
 
-// When the music stops, the star says thank you, and the words stay
+// The words stay on the page
 function sayThanks() {
   $("thanks").textContent = "Thank You";
   $("thanks").animate([
@@ -639,13 +640,16 @@ const elbow = (hand, chest) => Math.max(-1, Math.min(1, (hand[1] - chest[1] + 20
 // `who` is the prefix of the ids: "" for the snowman, "boy-", "woman3-"... for the people
 function pose(who, p) {
   const hips = [165 + p.hips[0], 238 + p.hips[1]];
-  const onTorso = torsoPoints(hips, p.lean);
+  // A bow towards the viewer: the upper body looks shorter and the head comes down in front of it
+  const tall = 1 - 0.45 * (p.bow ?? 0);
+  const upright = torsoPoints(hips, p.lean);
+  const onTorso = (x, y) => upright(x, y * tall);
   const chest = onTorso(0, -84);
   const handL = at(chest, p.handL);
   const handR = at(chest, p.handR);
 
-  $(who + "torso").setAttribute("transform", `translate(${hips}) rotate(${p.lean})`);
-  $(who + "head").setAttribute("transform", `translate(0 -134) rotate(${p.head} 0 30)`);
+  $(who + "torso").setAttribute("transform", `translate(${hips}) rotate(${p.lean}) scale(1 ${tall})`);
+  $(who + "head").setAttribute("transform", `translate(0 -134) scale(1 ${1 / tall}) rotate(${p.head} 0 30)`);
   drawLimb(who + "leg-l", who + "boot-l", [hips[0] - 14, hips[1] + 6], at([147, 327], p.footL), 47, 1, () => "");
   drawLimb(who + "leg-r", who + "boot-r", [hips[0] + 14, hips[1] + 6], at([183, 327], p.footR), 47, -1, () => "scale(-1 1)");
   drawLimb(who + "arm-l", who + "hand-l", onTorso(-33, -86), handL, 40, elbow(handL, chest), (deg) => `rotate(${deg})`);
@@ -691,11 +695,11 @@ function drawPerson({ id, clothes, hair, style }) {
       <path class="ink" d="M-36 -82 Q-40 -99 -20 -101 Q0 -90 20 -101 Q40 -99 36 -82 L27 -34 V-6 H-27 V-34Z" fill="${clothes}"/>
       <path d="M-30 -58 H30 M-28 -44 H28" stroke="#fff" stroke-width="6"/>`;
   const face = style
-    ? `<path class="ink" d="M-31 0 Q-37 -39 0 -40 Q37 -39 31 0 Q27 -18 8 -25 Q-10 -12 -26 -12 Q-30 -8 -31 0Z" fill="${hair}"/>
-      <path d="M-18 -3 L-13 -6 M18 -3 L13 -6" stroke="#1d2733" stroke-width="2.5"/>
-      <path class="smile" d="M-10 13 Q0 16 10 13 Q7 23 0 23 Q-7 23 -10 13Z" fill="#fff" stroke="#c4263a" stroke-width="3"/>`
-    : `<path class="ink" d="M-34 -2 Q-40 -42 0 -43 Q40 -42 34 -2 Q28 -16 18 -20 Q-2 -8 -24 -19 Q-31 -14 -34 -2Z" fill="${hair}"/>
-      <path class="ink smile" d="M-12 13 Q0 17 12 13 Q9 26 0 26 Q-9 26 -12 13Z" fill="#fff"/>`;
+    ? `<path class="ink fringe" d="M-31 0 Q-37 -39 0 -40 Q37 -39 31 0 Q27 -18 8 -25 Q-10 -12 -26 -12 Q-30 -8 -31 0Z" fill="${hair}"/>
+      <path class="face" d="M-18 -3 L-13 -6 M18 -3 L13 -6" stroke="#1d2733" stroke-width="2.5"/>
+      <path class="face smile" d="M-10 13 Q0 16 10 13 Q7 23 0 23 Q-7 23 -10 13Z" fill="#fff" stroke="#c4263a" stroke-width="3"/>`
+    : `<path class="ink fringe" d="M-34 -2 Q-40 -42 0 -43 Q40 -42 34 -2 Q28 -16 18 -20 Q-2 -8 -24 -19 Q-31 -14 -34 -2Z" fill="${hair}"/>
+      <path class="ink face smile" d="M-12 13 Q0 17 12 13 Q9 26 0 26 Q-9 26 -12 13Z" fill="#fff"/>`;
   return `<svg viewBox="40 20 250 325">
     <g class="leg">${limb("leg-l")}</g><g class="leg">${limb("leg-r")}</g>
     <g class="ink" fill="${style ? clothes : "#e23645"}"><g id="${id}-boot-l">${shoe}</g><g id="${id}-boot-r">${shoe}</g></g>
@@ -705,8 +709,8 @@ function drawPerson({ id, clothes, hair, style }) {
       ${outfit}
       <g id="${id}-head">
         <circle class="ink" r="${style ? 30 : 33}" fill="${SKIN}"/>
-        <g fill="#ff9aa8" opacity=".7"><circle cx="-19" cy="11" r="6"/><circle cx="19" cy="11" r="6"/></g>
-        <g fill="#1d2733"><ellipse cx="-11" cy="2" rx="4" ry="5.5"/><ellipse cx="11" cy="2" rx="4" ry="5.5"/></g>
+        <g class="face" fill="#ff9aa8" opacity=".7"><circle cx="-19" cy="11" r="6"/><circle cx="19" cy="11" r="6"/></g>
+        <g class="face eyes" fill="#1d2733"><ellipse cx="-11" cy="2" rx="4" ry="5.5"/><ellipse cx="11" cy="2" rx="4" ry="5.5"/></g>
         ${face}
         <ellipse class="song" cy="18" rx="7" ry="7.5" fill="#7d1f2a" stroke="${style ? "#c4263a" : "#16243a"}" stroke-width="3"/>
       </g>
@@ -803,8 +807,39 @@ function dancePeople(ms) {
     if (!person.came) continue;
     // Everyone counts from the leader's first step, so they all do the same move.
     const dancing = ms - person.came > WALK_MS;
-    pose(person.id + "-", dancing ? danceAt((ms - PEOPLE[0].came - WALK_MS) / BEAT_MS) : walking);
+    person.pose = dancing ? danceAt((ms - PEOPLE[0].came - WALK_MS) / BEAT_MS) : walking;
+    pose(person.id + "-", person.pose);
   }
+}
+
+// The end: everyone stands straight, bends down from the waist with one arm out, waits, and stands up again
+const STRAIGHT = { hips: [0, -11], lean: 0, head: 0, footL: [0, 0], footR: [0, 0], handL: [-46, 58], handR: [46, 58], bow: 0 };
+const BOW = { ...STRAIGHT, handL: [-100, 24], handR: [0, 38], bow: 1 };
+async function takeBow() {
+  await moveEveryone(STRAIGHT, 700);
+  document.body.classList.add("bowing"); // style.css turns the faces down
+  await moveEveryone(BOW, 900);
+  await wait(1000);
+  document.body.classList.remove("bowing");
+  await moveEveryone(STRAIGHT, 900);
+}
+
+function moveEveryone(target, duration) {
+  const people = PEOPLE.filter((person) => person.pose).map((person) => ({ person, from: { bow: 0, ...person.pose } }));
+  return new Promise((done) => {
+    let start;
+    requestAnimationFrame(function step(ms) {
+      start ??= ms;
+      const t = Math.min(1, (ms - start) / duration);
+      const smooth = t * t * (3 - 2 * t);
+      for (const { person, from } of people) {
+        person.pose = Object.fromEntries(Object.keys(target).map((k) => [k, mix(from[k], target[k], smooth)]));
+        pose(person.id + "-", person.pose);
+      }
+      if (t < 1) requestAnimationFrame(step);
+      else done();
+    });
+  });
 }
 
 // Seconds of the song in which words are sung; measure again if VIDEO_ID changes.
@@ -863,6 +898,7 @@ let previous = 0;
 let nextCandy = 0;
 let hurry = 0; // extra time added to the sled's lap
 function animate(ms) {
+  if (songOver) return;
   const passed = Math.min(ms - previous, 50);
   if (celebrating) drawFireworks(passed / 1000);
   previous = ms;
@@ -932,10 +968,27 @@ window.onYouTubeIframeAPIReady = () => {
 const ending = setInterval(() => {
   if ((player?.getCurrentTime?.() ?? 0) < SONG_END) return;
   clearInterval(ending);
-  songOver = true;
-  player.pauseVideo();
-  sayThanks();
+  endShow();
 }, 200);
+
+// Everything stops, the people bow, and then the star says thank you
+async function endShow() {
+  songOver = true; // stops animate() and the swapping toys
+  celebrating = false; // a tap on the sky sends no more rockets
+  player.pauseVideo();
+  document.body.classList.remove("singing");
+  document.body.classList.add("over");
+  $("hint").textContent = "";
+  for (const toy of document.querySelectorAll(".toy")) {
+    if (!toy.classList.contains("open")) toy.click();
+    if (!toy.classList.contains("heart")) toy.click(); // every toy ends as a heart
+  }
+  for (const animation of document.getAnimations()) {
+    if (!(animation instanceof CSSTransition)) animation.pause();
+  }
+  await takeBow();
+  sayThanks();
+}
 
 $("start").onclick = () => {
   opened = true;

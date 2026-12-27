@@ -244,6 +244,8 @@ body:has(#title.on) #santa { visibility: visible; animation: fly 24s linear 3s i
 .toy.open.heart { font-size: 12cqw; color: #ff2e63; -webkit-text-stroke: .14em #fff; paint-order: stroke fill; }
 /* Two quick beats and a pause, in time with the song (148 bpm) */
 .toy.open.heart span { display: inline-block; animation: heart-in .5s ease-out, thump .81s ease-in-out .5s infinite; }
+/* No heart may freeze half-size */
+.over .toy.open.heart span { animation: none; }
 @keyframes heart-in { from { scale: .15; } 60% { scale: 1.2; } }
 @keyframes thump { 0%, 60%, 100% { scale: 1; } 15% { scale: 1.32; } 30% { scale: 1; } 42% { scale: 1.2; } }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
@@ -279,6 +281,12 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 }
 .person.back { z-index: 4; bottom: 7%; }
 .person.in { visibility: visible; transform: translateX(-50%); transition: transform 3s linear; }
+/* Bowing: the face turns down, so mostly the hair shows */
+.face, .fringe { transition: transform .9s ease-in-out, opacity .5s; }
+.bowing .face { transform: translateY(15px); }
+.bowing .eyes { transform: translateY(17px) scaleY(.3); }
+.bowing .smile { opacity: 0; }
+.bowing .fringe { transform: translateY(24px) scaleY(1.6); }
 .person svg { display: block; width: 100%; overflow: visible; }
 #leader { --size: 20; }
 #boy { --size: 17.5; }
