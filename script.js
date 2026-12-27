@@ -821,7 +821,7 @@ function turns(beat) {
   const around = 360 * t * t * (3 - 2 * t);
   const open = up(Math.sin(Math.PI * Math.max(0, half - 2.6) / 1.4));
   return {
-    hips: [0, -9 + 10 * open], lean: 0, head: 0, turn: beat < 4 ? around : -around, jump: 10 * Math.sin(Math.PI * t),
+    hips: [0, -9 + 10 * open], lean: 0, head: 0, turn: (beat < 4 ? around : -around) % 360, jump: 10 * Math.sin(Math.PI * t),
     footL: [-26 * open, 0], footR: [26 * open, 0],
     handL: mix([-22, -90], [-112, -14], open), handR: mix([22, -90], [112, -14], open),
   };
@@ -934,20 +934,82 @@ for (const [left, right, spot, back] of COUPLES) {
 }
 $("santa").addEventListener("animationiteration", () => santaBack.push(showTime()));
 
-// The partners hold hands and sway together. Every eight beats they lift the joined hands or lower them.
-function pairAt(beat, side) {
+// Joins the inner hands of two partners at a point: x from the middle of the couple, y in the drawing.
+// side: -1 = left partner, 1 = right partner; free = the outer hand, seen from the chest
+function holdHands(body, side, [x, y], free) {
+  const chest = torsoPoints([165 + body.hips[0], 238 + body.hips[1]], body.lean)(0, -84);
+  const joined = [165 - side * 60 + x - (body.travel ?? 0) - chest[0], y - chest[1]];
+  return { ...body, handL: side < 0 ? free : joined, handR: side < 0 ? joined : free };
+}
+
+// The partners sway. Every eight beats they lift the joined hands or lower them.
+function pairSway(beat, side) {
   const sway = Math.sin(Math.PI * beat / 2);
   const lift = Math.max(0, Math.min(1, 0.5 - 1.5 * Math.cos(Math.PI * beat / 8)));
-  const hips = [10 * sway, -4 - 5 * Math.abs(Math.cos(Math.PI * beat / 2))];
-  const lean = 5 * sway;
-  const chest = torsoPoints([165 + hips[0], 238 + hips[1]], lean)(0, -84);
-  const joined = [165 - side * 60 + 8 * sway - chest[0], mix(188, 86, lift) - chest[1]];
-  const free = [side * mix(40, 80, lift), mix(50, -12, lift)]; // on the hip, then out to the side
-  return {
-    hips, lean, head: 6 * sway,
+  const body = {
+    hips: [10 * sway, -4 - 5 * Math.abs(Math.cos(Math.PI * beat / 2))], lean: 5 * sway, head: 6 * sway,
     footL: [0, -16 * up(sway)], footR: [0, -16 * up(-sway)],
-    handL: side < 0 ? free : joined, handR: side < 0 ? joined : free,
   };
+  return holdHands(body, side, [8 * sway, mix(188, 86, lift)], [side * mix(40, 80, lift), mix(50, -12, lift)]);
+}
+
+// They jump hand in hand, the arms fly up with every second jump
+function pairJumps(beat, side) {
+  const height = Math.abs(Math.sin(Math.PI * beat));
+  const wide = (1 - Math.cos(Math.PI * beat)) / 2;
+  const body = {
+    hips: [0, 6 - 14 * height], lean: 0, head: 0, jump: 42 * height,
+    footL: [-24 * wide, 0], footR: [24 * wide, 0],
+  };
+  return holdHands(body, side, [0, mix(190, 78, wide)], [side * mix(44, 62, wide), mix(50, -78, wide)]);
+}
+
+// One turns under the lifted hands of the other, then they change; four beats each
+function pairTurns(beat, side) {
+  const turner = Math.floor(beat / 4) % 2 ? -1 : 1;
+  const part = beat % 4;
+  const near = Math.min(1, 1.6 * Math.sin(Math.PI * part / 4));
+  const t = Math.max(0, Math.min(1, (part - 0.6) / 2.8));
+  const turning = side === turner;
+  const body = {
+    hips: [0, -7], lean: 0, head: 0, footL: [0, turning ? 0 : -10 * up(Math.sin(Math.PI * beat))], footR: [0, 0],
+    turn: turning ? turner * 360 * t * t * (3 - 2 * t) % 360 : 0,
+    travel: turning ? 0 : -side * 44 * near,
+  };
+  return holdHands(body, side, [turner * 60 * near, mix(130, 66, near)], [side * 42, 50]);
+}
+
+// Arms on each other's shoulders, kicking the outer legs up on every second beat
+function pairKicks(beat, side) {
+  const kick = up(Math.sin(Math.PI * beat));
+  const hop = Math.abs(Math.sin(Math.PI * beat));
+  const foot = [side * 80 * kick, -74 * kick];
+  const body = {
+    hips: [-side * 5 * kick, -6], lean: -side * 7 * kick, head: 0, jump: 14 * hop,
+    footL: side < 0 ? foot : [0, 0], footR: side < 0 ? [0, 0] : foot,
+  };
+  return holdHands(body, side, [side * -28, 150], [side * 44, 48]);
+}
+
+// Hand in hand they run three big steps to the right and back, waving the free hand
+function pairRun(beat, side) {
+  const stride = Math.sin(Math.PI * beat);
+  const swing = Math.cos(Math.PI * beat);
+  const travel = 25 * Math.sin(Math.PI * beat / 3);
+  const body = {
+    hips: [0, -4 - 6 * Math.abs(stride)], lean: 6 * Math.cos(Math.PI * beat / 3), head: 0, travel,
+    footL: [28 * stride, -26 * up(swing)], footR: [-28 * stride, -26 * up(-swing)],
+  };
+  return holdHands(body, side, [travel, 182], [side * (62 + 16 * stride), -56]);
+}
+
+const PAIR_DANCE = [pairSway, pairJumps, pairTurns, pairKicks, pairRun];
+const STYLE_BEATS = 12; // 12 beats of the song = 5 seconds
+function pairAt(beat, side) {
+  const n = Math.floor(beat / STYLE_BEATS);
+  const style = (k) => PAIR_DANCE[k % PAIR_DANCE.length];
+  const now = style(n)(beat % STYLE_BEATS, side);
+  return n ? blend(style(n - 1)(STYLE_BEATS - 0.001, side), now, beat % STYLE_BEATS / 0.6) : now;
 }
 
 function dancePeople(ms) {
