@@ -492,42 +492,51 @@ SPOTS.forEach(([x, y], i) => {
   toy.type = "button";
   toy.className = "toy";
   toy.ariaLabel = `Closed toy ${i + 1}`;
-  toy.style.cssText = `left:${x / 4}%;top:${y / 5.6}%;--color:${color};--ink:${ink};--letters:${letters}`;
+  toy.style.cssText = `left:${x / 4}%;top:${y / 5.6}%;--color:${color};--ink:${ink};--letters:${letters};--wink:${-(i * 0.9) % 2.4}s`;
+  toy.innerHTML = '<span></span><i class="glint"></i>'; // the text, and a sparkle on the glass
   toy.onclick = () => {
     // First click: the name. After that each click swaps the name and a heart.
     const heart = toy.textContent === name;
     toy.classList.add("open");
     toy.style.zIndex = ++topToy; // opened toys touch: the last one clicked stays in front
     toy.classList.toggle("heart", heart);
-    toy.textContent = heart ? "♥\uFE0E" : name;
+    toy.firstChild.textContent = heart ? "♥\uFE0E" : name;
     toy.ariaLabel = heart ? `${name}: heart` : name;
   };
   $("tree").append(toy);
 });
 
 // At the start the toys open by themselves, one after another: the name for a second, then the heart.
-// Toys the visitor has already clicked are left as they are.
+// After that each toy swaps its heart and its name every two seconds until the music stops.
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
 async function openToys() {
   for (const toy of document.querySelectorAll(".toy")) {
-    if (toy.classList.contains("open")) continue;
-    toy.click();
-    await new Promise((done) => setTimeout(done, 1000));
+    if (!toy.classList.contains("open")) {
+      toy.click();
+      await wait(1000);
+    }
     if (!toy.classList.contains("heart")) toy.click();
+    keepSwapping(toy);
   }
 }
 
-// The star says thank you
-$("star-button").onclick = () => {
+async function keepSwapping(toy) {
+  while (!songOver) {
+    await wait(2000);
+    if (!songOver || !toy.classList.contains("heart")) toy.click(); // at the end every toy shows its heart
+  }
+}
+
+// When the music stops, the star says thank you, and the words stay
+function sayThanks() {
   $("thanks").textContent = "Thank You";
-  $("thanks").getAnimations().forEach((a) => a.cancel());
   $("thanks").animate([
     { opacity: 0, transform: "translate(-50%, 60%) scale(.2)" },
-    { opacity: 1, transform: "translate(-50%, 0) scale(1.15)", offset: 0.08 },
-    { opacity: 1, transform: "translate(-50%, 0)", offset: 0.12 },
-    { opacity: 1, transform: "translate(-50%, 0)", offset: 0.9 },
-    { opacity: 0, transform: "translate(-50%, 0)" },
-  ], 5000).onfinish = () => { $("thanks").textContent = ""; };
-};
+    { opacity: 1, transform: "translate(-50%, 0) scale(1.15)", offset: 0.7 },
+    { opacity: 1, transform: "translate(-50%, 0)" },
+  ], 600);
+}
 
 // Wishes that fall with the snowflakes. Keep them to one or two short words.
 const WISHES = [
@@ -889,6 +898,8 @@ requestAnimationFrame(animate);
 let player;
 let ready = false;
 let opened = false;
+let songOver = false;
+const SONG_END = 116; // 1:56, in seconds
 
 function showMusicError() {
   $("music-error").innerHTML =
@@ -916,6 +927,15 @@ window.onYouTubeIframeAPIReady = () => {
     },
   });
 };
+
+// A timer and not animate(), because browsers stop animate() while the page is in a background tab
+const ending = setInterval(() => {
+  if ((player?.getCurrentTime?.() ?? 0) < SONG_END) return;
+  clearInterval(ending);
+  songOver = true;
+  player.pauseVideo();
+  sayThanks();
+}, 200);
 
 $("start").onclick = () => {
   opened = true;

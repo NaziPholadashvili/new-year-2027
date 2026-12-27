@@ -142,18 +142,6 @@ body:has(#title.on) #santa { visibility: visible; animation: fly 24s linear 3s i
 @keyframes ray { from { opacity: .45; transform: scale(.75); } to { opacity: 1; transform: scale(1.1); } }
 #star { transform-origin: 200px 42px; filter: drop-shadow(0 0 10px #ffc94d); animation: twinkle 1.6s ease-in-out infinite alternate; }
 
-#star-button {
-  position: absolute;
-  left: 50%;
-  top: 7.5%;
-  width: 26cqw;
-  height: 26cqw;
-  translate: -50% -50%;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  cursor: pointer;
-}
 #thanks {
   position: absolute;
   left: 50%;
@@ -185,7 +173,23 @@ body:has(#title.on) #santa { visibility: visible; animation: fly 24s linear 3s i
   font: bold min(2.9cqw, 23cqw / var(--letters))/1 "Trebuchet MS", "Segoe UI", sans-serif;
   cursor: pointer;
   transition: scale .2s, width .3s, height .3s;
+  animation: shimmer 1.2s ease-in-out var(--wink) infinite alternate;
 }
+/* A four-pointed sparkle that flashes on the glass, each toy at its own moment */
+.glint {
+  position: absolute;
+  left: 52%;
+  top: -8%;
+  width: 52%;
+  height: 52%;
+  background: #fff;
+  clip-path: polygon(50% 0, 56% 44%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 44%);
+  scale: 0;
+  pointer-events: none;
+  animation: glint 2.4s ease-in-out var(--wink) infinite;
+}
+@keyframes shimmer { to { filter: brightness(1.3); } }
+@keyframes glint { 0%, 55%, 100% { scale: 0; rotate: 0deg; } 78% { scale: 1; rotate: 45deg; } }
 .toy::before {
   content: "";
   position: absolute;
@@ -237,8 +241,11 @@ body:has(#title.on) #santa { visibility: visible; animation: fly 24s linear 3s i
 @keyframes blink { 0%, 45%, 100% { opacity: 1; } 60%, 80% { opacity: .06; } }
 .toy:hover:not(.open) { scale: 1.2; z-index: 1; }
 .toy.open { width: 19.5cqw; height: 19.5cqw; font-size: min(4.2cqw, 30cqw / var(--letters)); box-shadow: 0 0 14px 4px #ffe48a; }
-.toy.open.heart { font-size: 12cqw; color: #ff2e63; -webkit-text-stroke: .14em #fff; paint-order: stroke fill; animation: heart-in .5s ease-out; }
-@keyframes heart-in { from { font-size: 2cqw; } 60% { font-size: 14cqw; } }
+.toy.open.heart { font-size: 12cqw; color: #ff2e63; -webkit-text-stroke: .14em #fff; paint-order: stroke fill; }
+/* Two quick beats and a pause, in time with the song (148 bpm) */
+.toy.open.heart span { display: inline-block; animation: heart-in .5s ease-out, thump .81s ease-in-out .5s infinite; }
+@keyframes heart-in { from { scale: .15; } 60% { scale: 1.2; } }
+@keyframes thump { 0%, 60%, 100% { scale: 1; } 15% { scale: 1.32; } 30% { scale: 1; } 42% { scale: 1.2; } }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 /* Snowman: script.js moves the sled around the tree and poses the dancer */
@@ -363,5 +370,5 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   #snow i { animation-duration: 40s !important; }
   #sky, #santa { display: none; }
-  #title.on > *, #title.on #year, #countdown .figure, .figure svg, .limb, #wheel, .cabin, .lamp, .fairy circle, .flame, .candle, #star, #shine, #rays, #rays path, .bulb::after, #snow i.heart::before, .toy.heart { animation: none; }
+  #title.on > *, #title.on #year, #countdown .figure, .figure svg, .limb, #wheel, .cabin, .lamp, .fairy circle, .flame, .candle, #star, #shine, #rays, #rays path, .bulb::after, #snow i.heart::before, .toy, .glint, .toy.open.heart span { animation: none; }
 }
