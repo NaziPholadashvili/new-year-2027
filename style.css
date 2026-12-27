@@ -105,6 +105,7 @@ g:nth-of-type(even) > .candle { animation-duration: 1.2s; }
 
 /* Santa crosses the sky when the new year has come */
 #santa { position: absolute; top: 10%; left: 0; width: clamp(150px, 21cqw, 290px); overflow: visible; visibility: hidden; }
+.over #santa { opacity: 0; transition: opacity .5s; }
 body:has(#title.on) #santa { visibility: visible; animation: fly 24s linear 3s infinite both; }
 @keyframes fly {
   0% { transform: translate(-100%, 60%) rotate(-6deg); }
@@ -281,6 +282,17 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 }
 .person.back { z-index: 4; bottom: 7%; }
 .person.in { visibility: visible; transform: translateX(-50%); transition: transform 3s linear; }
+/* Everyone but the leader dances with a partner */
+.coupled .person.in {
+  bottom: var(--row);
+  z-index: var(--depth);
+  transform: translateX(-50%) translateX(var(--move)) translateX(var(--beside));
+  transition: transform 1.5s linear, bottom 1.5s linear;
+}
+.apart .person.in { transition: transform 1.5s linear, bottom 1.5s linear; }
+.over .person.in { transition: transform .7s ease-out, bottom .7s ease-out; }
+/* After the bow they leave together; 110 brings even the first on the left past the right edge */
+.leaving .person.in { transform: translateX(-50%) translateX(110cqw); transition: transform 6s linear; }
 /* Bowing: the face turns down, so mostly the hair shows */
 .face, .fringe { transition: transform .9s ease-in-out, opacity .5s; }
 .bowing .face { transform: translateY(15px); }

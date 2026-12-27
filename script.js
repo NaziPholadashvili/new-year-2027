@@ -789,16 +789,74 @@ function danceAt(beat) {
   return Object.fromEntries(Object.keys(from).map((k) => [k, mix(from[k], to[k], t * t * (3 - 2 * t))]));
 }
 
-function dancePeople(ms) {
-  const beat = ms / BEAT_MS;
-  const time = player?.getCurrentTime?.() ?? 0;
+function walkAt(beat) {
   const stride = Math.sin(Math.PI * beat);
   const swing = Math.cos(Math.PI * beat);
-  const walking = {
+  return {
     hips: [0, -3 - 6 * Math.abs(swing)], lean: 0, head: 0,
     footL: [18 + 30 * stride, -18 * up(-swing)], footR: [-18 - 30 * stride, -18 * up(swing)],
     handL: [-30 - 24 * stride, 48], handR: [30 - 24 * stride, 48],
   };
+}
+
+// Couples: two seconds after Santa appears the second time, everyone but the leader finds a partner.
+// Two seconds after he appears the third time, everyone goes back and dances alone again.
+// Left partner, right partner, middle of the couple in % of the stage, back row or not
+const COUPLES = [
+  ["woman0", "woman1", 8, false], ["woman2", "woman3", 24, true], ["woman4", "boy", 40, false],
+  ["woman5", "woman6", 69, true], ["woman7", "woman8", 88, false],
+];
+const LEADER_SPOT = 54.5; // she dances alone between them
+const PAIR_MS = 1500; // same as the transitions of .coupled and .apart
+const santaBack = []; // when Santa appeared the second time, the third time...
+let coupled = 0; // when the couples formed
+let apart = 0; // when they parted
+
+function place(id, spot, side, back) {
+  const person = PEOPLE.find((one) => one.id === id);
+  person.side = side; // -1 = left partner, 1 = right partner, 0 = alone
+  $(id).style.setProperty("--move", `${spot - person.left}cqw`);
+  $(id).style.setProperty("--beside", `${side * 24}%`); // the partners stand 120 drawing units apart
+  $(id).style.setProperty("--row", back ? "7%" : "1%");
+  $(id).style.setProperty("--depth", back ? 4 : 5);
+}
+place("leader", LEADER_SPOT, 0, false);
+for (const [left, right, spot, back] of COUPLES) {
+  place(left, spot, -1, back);
+  place(right, spot, 1, back);
+}
+$("santa").addEventListener("animationiteration", () => santaBack.push(performance.now()));
+
+// The partners hold hands and sway together. Every eight beats they lift the joined hands or lower them.
+function pairAt(beat, side) {
+  const sway = Math.sin(Math.PI * beat / 2);
+  const lift = Math.max(0, Math.min(1, 0.5 - 1.5 * Math.cos(Math.PI * beat / 8)));
+  const hips = [10 * sway, -4 - 5 * Math.abs(Math.cos(Math.PI * beat / 2))];
+  const lean = 5 * sway;
+  const chest = torsoPoints([165 + hips[0], 238 + hips[1]], lean)(0, -84);
+  const joined = [165 - side * 60 + 8 * sway - chest[0], mix(188, 86, lift) - chest[1]];
+  const free = [side * mix(40, 80, lift), mix(50, -12, lift)]; // on the hip, then out to the side
+  return {
+    hips, lean, head: 6 * sway,
+    footL: [0, -16 * up(sway)], footR: [0, -16 * up(-sway)],
+    handL: side < 0 ? free : joined, handR: side < 0 ? joined : free,
+  };
+}
+
+function dancePeople(ms) {
+  const time = player?.getCurrentTime?.() ?? 0;
+  const walking = walkAt(ms / BEAT_MS);
+  const allDance = PEOPLE.every((person) => person.came && ms - person.came > WALK_MS);
+  const [second, third] = santaBack;
+  if (!coupled && !third && allDance && ms - second > 2000) {
+    coupled = ms;
+    document.body.classList.add("coupled"); // style.css moves them to their partners
+  }
+  if (coupled && !apart && ms - third > 2000) {
+    apart = ms;
+    document.body.classList.replace("coupled", "apart");
+  }
+  const moving = coupled && ms - (apart || coupled) < PAIR_MS;
   for (const person of PEOPLE) {
     if (!person.came && time >= person.at) {
       person.came = ms;
@@ -806,8 +864,8 @@ function dancePeople(ms) {
     }
     if (!person.came) continue;
     // Everyone counts from the leader's first step, so they all do the same move.
-    const dancing = ms - person.came > WALK_MS;
-    person.pose = dancing ? danceAt((ms - PEOPLE[0].came - WALK_MS) / BEAT_MS) : walking;
+    const dancing = ms - person.came > WALK_MS && !moving;
+    person.pose = dancing && coupled && !apart && person.side ? pairAt((ms - coupled - PAIR_MS) / BEAT_MS, person.side) : dancing ? danceAt((ms - PEOPLE[0].came - WALK_MS) / BEAT_MS) : walking;
     pose(person.id + "-", person.pose);
   }
 }
@@ -822,6 +880,22 @@ async function takeBow() {
   await wait(1000);
   document.body.classList.remove("bowing");
   await moveEveryone(STRAIGHT, 900);
+}
+
+// Then they all walk off to the right together, clapping once on every beat
+const LEAVE_MS = 6000; // same as the transition of .leaving .person.in
+function walkAway() {
+  document.body.classList.add("leaving");
+  let start;
+  requestAnimationFrame(function step(ms) {
+    start ??= ms;
+    if (ms - start > LEAVE_MS) return PEOPLE.forEach((person) => $(person.id).classList.remove("in"));
+    const beat = (ms - start) / BEAT_MS;
+    const apart = 5 + 32 * Math.abs(Math.sin(Math.PI * beat));
+    const clapping = { ...walkAt(beat), handL: [-apart, 8], handR: [apart, 8] };
+    PEOPLE.forEach((person) => pose(person.id + "-", clapping));
+    requestAnimationFrame(step);
+  });
 }
 
 function moveEveryone(target, duration) {
@@ -907,9 +981,9 @@ function animate(ms) {
   document.body.classList.toggle("singing", wordsNow());
   ride(calm ? 1000 : ms);
 
-  // When the women come in, he hurries behind the tree and stays hidden there.
-  const leaving = $("woman0").classList.contains("in");
-  if (leaving) hurry += $("snowman").classList.contains("gone") ? -passed : passed * 2; // once hidden he stands still
+  // When the boy comes in, he rushes behind the tree (3 seconds at most) and stays hidden there.
+  const leaving = $("boy").classList.contains("in");
+  if (leaving) hurry += $("snowman").classList.contains("gone") ? -passed : passed * 5; // once hidden he stands still
   const lap = (ms + hurry) / 2600;
   const angle = lap + 0.5 * Math.cos(lap); // slower in front, faster behind, so the dance is easy to see
   const depth = Math.sin(angle); // 1 = nearest to the viewer, -1 = farthest
@@ -971,12 +1045,12 @@ const ending = setInterval(() => {
   endShow();
 }, 200);
 
-// Everything stops, the people bow, and then the star says thank you
+// Everything stops, Santa disappears, the people bow, the star says thank you and the people leave
 async function endShow() {
   songOver = true; // stops animate() and the swapping toys
   celebrating = false; // a tap on the sky sends no more rockets
   player.pauseVideo();
-  document.body.classList.remove("singing");
+  document.body.classList.remove("singing", "coupled"); // for the bow everyone goes back to the own place
   document.body.classList.add("over");
   $("hint").textContent = "";
   for (const toy of document.querySelectorAll(".toy")) {
@@ -988,6 +1062,7 @@ async function endShow() {
   }
   await takeBow();
   sayThanks();
+  walkAway();
 }
 
 $("start").onclick = () => {
