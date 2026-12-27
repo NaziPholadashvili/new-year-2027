@@ -250,6 +250,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   transform-origin: bottom;
   pointer-events: none;
 }
+#snowman.gone { visibility: hidden; opacity: 0; transition: opacity .3s, visibility .3s; }
 #snowman svg { display: block; width: 100%; overflow: visible; }
 .arm path, .leg path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .arm path { stroke: #f4f9fe; stroke-width: 19; }

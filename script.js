@@ -70,6 +70,7 @@ let celebrating = false;
 async function startShow() {
   if (showStarted) return;
   showStarted = true;
+  openToys();
   for (let n = 10; n > 0; n--) {
     $("countdown").replaceChildren(...[...String(n)].map((digit) => figure(digit)));
     await new Promise((done) => setTimeout(done, 1000));
@@ -504,6 +505,17 @@ SPOTS.forEach(([x, y], i) => {
   $("tree").append(toy);
 });
 
+// At the start the toys open by themselves, one after another: the name for a second, then the heart.
+// Toys the visitor has already clicked are left as they are.
+async function openToys() {
+  for (const toy of document.querySelectorAll(".toy")) {
+    if (toy.classList.contains("open")) continue;
+    toy.click();
+    await new Promise((done) => setTimeout(done, 1000));
+    if (!toy.classList.contains("heart")) toy.click();
+  }
+}
+
 // The star says thank you
 $("star-button").onclick = () => {
   $("thanks").textContent = "Thank You";
@@ -840,15 +852,20 @@ function dropCandy() {
 // The sled circles the tree: in front of it for half the lap, behind it for the other half.
 let previous = 0;
 let nextCandy = 0;
+let hurry = 0; // extra time added to the sled's lap
 function animate(ms) {
-  if (celebrating) drawFireworks(Math.min(ms - previous, 50) / 1000);
+  const passed = Math.min(ms - previous, 50);
+  if (celebrating) drawFireworks(passed / 1000);
   previous = ms;
   pose("", poseAt(ms / BEAT_MS));
   dancePeople(ms);
   document.body.classList.toggle("singing", wordsNow());
   ride(calm ? 1000 : ms);
 
-  const lap = ms / 2600;
+  // When the women come in, he hurries behind the tree and stays hidden there.
+  const leaving = $("woman0").classList.contains("in");
+  if (leaving) hurry += $("snowman").classList.contains("gone") ? -passed : passed * 2; // once hidden he stands still
+  const lap = (ms + hurry) / 2600;
   const angle = lap + 0.5 * Math.cos(lap); // slower in front, faster behind, so the dance is easy to see
   const depth = Math.sin(angle); // 1 = nearest to the viewer, -1 = farthest
   const { clientWidth: w, clientHeight: h } = $("scene");
@@ -858,7 +875,8 @@ function animate(ms) {
   $("snowman").style.transform =
     `translateX(-50%) translate(${x}px, ${depth * h * 0.04}px) scale(${1 + depth * 0.15}) scaleX(${facing})`;
   $("snowman").style.zIndex = depth > 0 ? 3 : 1;
-  if (!calm && ms > nextCandy) {
+  if (leaving && depth < 0 && Math.abs(Math.cos(angle)) < 0.15) $("snowman").classList.add("gone");
+  if (!calm && ms > nextCandy && !$("boy").classList.contains("in")) { // no more candies once the boy is here
     dropCandy();
     nextCandy = ms + 450;
   }
