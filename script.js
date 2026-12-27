@@ -67,13 +67,39 @@ $("year").append(...[...String(year)].map((digit) => figure(digit)));
 // the new year walks in and the fireworks begin.
 let showStarted = false;
 let celebrating = false;
+// The clock of the show. It stands still while the visitor has paused the song.
+let pausedAt = 0; // 0 = not paused
+let pausedFor = 0; // all pauses together, in ms
+let frozen = [];
+const showTime = () => (pausedAt || performance.now()) - pausedFor;
+
+async function wait(ms) {
+  const end = showTime() + ms;
+  while (showTime() < end) await new Promise((done) => setTimeout(done, Math.min(100, end - showTime())));
+}
+
+function pauseShow() {
+  if (pausedAt || songOver) return;
+  pausedAt = performance.now();
+  frozen = document.getAnimations().filter((animation) => animation.playState === "running");
+  frozen.forEach((animation) => animation.pause());
+}
+
+function resumeShow() {
+  if (!pausedAt) return;
+  pausedFor += performance.now() - pausedAt;
+  pausedAt = 0;
+  // a toy clicked during the pause may have ended its animation: leave that one alone
+  frozen.filter((animation) => animation.playState === "paused").forEach((animation) => animation.play());
+}
+
 async function startShow() {
   if (showStarted) return;
   showStarted = true;
   openToys();
   for (let n = 10; n > 0; n--) {
     $("countdown").replaceChildren(...[...String(n)].map((digit) => figure(digit)));
-    await new Promise((done) => setTimeout(done, 1000));
+    await wait(1000);
   }
   $("countdown").replaceChildren();
   $("title").classList.add("on");
@@ -508,8 +534,6 @@ SPOTS.forEach(([x, y], i) => {
 
 // At the start the toys open by themselves, one after another: the name for a second, then the heart.
 // After that each toy swaps its heart and its name every two seconds until the music stops.
-const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-
 async function openToys() {
   for (const toy of document.querySelectorAll(".toy")) {
     if (!toy.classList.contains("open")) {
@@ -825,7 +849,7 @@ for (const [left, right, spot, back] of COUPLES) {
   place(left, spot, -1, back);
   place(right, spot, 1, back);
 }
-$("santa").addEventListener("animationiteration", () => santaBack.push(performance.now()));
+$("santa").addEventListener("animationiteration", () => santaBack.push(showTime()));
 
 // The partners hold hands and sway together. Every eight beats they lift the joined hands or lower them.
 function pairAt(beat, side) {
@@ -971,9 +995,11 @@ function dropCandy() {
 let previous = 0;
 let nextCandy = 0;
 let hurry = 0; // extra time added to the sled's lap
-function animate(ms) {
+function animate(now) {
   if (songOver) return;
-  const passed = Math.min(ms - previous, 50);
+  if (pausedAt) return void requestAnimationFrame(animate);
+  const ms = now - pausedFor;
+  const passed = Math.max(0, Math.min(ms - previous, 50));
   if (celebrating) drawFireworks(passed / 1000);
   previous = ms;
   pose("", poseAt(ms / BEAT_MS));
@@ -1031,7 +1057,9 @@ window.onYouTubeIframeAPIReady = () => {
         if (playing) {
           $("start").hidden = true;
           startShow();
+          resumeShow();
         }
+        if (data === YT.PlayerState.PAUSED) pauseShow();
       },
       onError: showMusicError,
     },
@@ -1047,6 +1075,7 @@ const ending = setInterval(() => {
 
 // Everything stops, Santa disappears, the people bow, the star says thank you and the people leave
 async function endShow() {
+  resumeShow(); // in case the visitor paused and then jumped to the end
   songOver = true; // stops animate() and the swapping toys
   celebrating = false; // a tap on the sky sends no more rockets
   player.pauseVideo();
