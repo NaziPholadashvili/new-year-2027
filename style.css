@@ -299,6 +299,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .bowing .eyes { transform: translateY(17px) scaleY(.3); }
 .bowing .smile { opacity: 0; }
 .bowing .fringe { transform: translateY(24px) scaleY(1.6); }
+/* While a dancer turns, the back of the head hides the face */
+.nape, .turned .face, .turned .song { visibility: hidden; }
+.turned .nape { visibility: visible; }
 .person svg { display: block; width: 100%; overflow: visible; }
 #leader { --size: 20; }
 #boy { --size: 17.5; }

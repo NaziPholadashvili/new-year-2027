@@ -736,6 +736,7 @@ function drawPerson({ id, clothes, hair, style }) {
         <g class="face" fill="#ff9aa8" opacity=".7"><circle cx="-19" cy="11" r="6"/><circle cx="19" cy="11" r="6"/></g>
         <g class="face eyes" fill="#1d2733"><ellipse cx="-11" cy="2" rx="4" ry="5.5"/><ellipse cx="11" cy="2" rx="4" ry="5.5"/></g>
         ${face}
+        <circle class="ink nape" r="${style ? 31 : 34}" fill="${hair}"/>
         <ellipse class="song" cy="18" rx="7" ry="7.5" fill="#7d1f2a" stroke="${style ? "#c4263a" : "#16243a"}" stroke-width="3"/>
       </g>
     </g>
@@ -755,7 +756,7 @@ for (const person of PEOPLE) {
   $("people").append(el);
 }
 
-// Their dance, one pose per beat, copied from the children in youtube.com/watch?v=n02i7XcC29M.
+// Their dance: moves of eight beats with jumps, big steps, kicks and turns.
 // Same numbers as in MOVES; left and right are the viewer's.
 const step = (hips, lean, head, footL, footR, handL, handR) => ({ hips, lean, head, footL, footR, handL, handR });
 const flip = ({ hips, lean, head, footL, footR, handL, handR }) => {
@@ -767,50 +768,121 @@ const STAND = [0, 0];
 const WIDE_L = [-28, 0];
 const WIDE_R = [28, 0];
 
-// Hand at the mouth, calling, swaying from side to side
-const call = step([12, -6], 6, 10, STAND, STAND, [-44, 40], [24, -34]);
-const callBack = step([-12, -4], -4, -6, STAND, STAND, [-44, 40], [22, -32]);
-// Hands rolling in front of the belly
-const roll = step([-8, -3], -4, -6, STAND, STAND, [-14, 44], [16, 14]);
-// Lunge to the right, both arms thrown out that way, then pulled back low
-const swingOut = step([18, 1], 8, 6, WIDE_L, WIDE_R, [38, -14], [84, -26]);
-const swingIn = step([8, 3], 2, 0, WIDE_L, WIDE_R, [-4, 38], [40, 34]);
-// Arms up in a V, one knee lifted, then two small steps with the arms down
-const cheer = step([6, -9], 0, 6, STAND, [-10, -38], [-92, -66], [92, -66]);
-const cheerDown = step([0, -5], 0, 0, [0, -12], STAND, [-46, 40], [46, 40]);
-// Running on the spot with folded arms
-const run = step([5, -7], 4, 6, STAND, [6, -30], [22, 6], [-20, -4]);
-// Wide stance, arms open low
-const open = step([0, -2], 0, 0, WIDE_L, WIDE_R, [-112, 14], [112, 14]);
-const openDip = step([0, 6], 0, 0, WIDE_L, WIDE_R, [-108, 34], [108, 34]);
-// One arm draws a big half circle over the head, the other hand is on the hip
-const sweep = [
-  [[4, 40], 6, 14], [[44, 6], 12, 18], [[30, -58], 8, 10], [[-30, -84], 0, 0],
-  [[-96, -50], -8, -14], [[-112, -8], -12, -16], [[-106, 26], -12, -14], [[-84, 60], -4, -6],
-].map(([hand, lean, x]) => step([x, 1], lean, lean, WIDE_L, WIDE_R, hand, [40, 48]));
-// Hands crossed in front of the chest, shaking, then swaying with open arms
-const shake = step([-6, 4], -4, -6, WIDE_L, WIDE_R, [20, 0], [-16, -10]);
-const sway = step([16, 3], 11, 10, WIDE_L, WIDE_R, [-98, -44], [104, 22]);
+// Arms crossed on the chest like a hug, swaying slowly
+const hug = step([-13, 2], -7, -12, WIDE_L, WIDE_R, [20, 0], [-18, 6]);
+const hugLow = step([-6, 7], -3, -6, WIDE_L, WIDE_R, [20, 2], [-18, 8]);
+const hugs = [hug, hugLow, flip(hug), flip(hugLow), hug, hugLow, flip(hug), flip(hugLow)];
 // Clapping on one side
 const clap = step([12, 0], 6, 8, WIDE_L, WIDE_R, [44, -14], [62, -22]);
 const clapOpen = step([6, 3], 2, 2, WIDE_L, WIDE_R, [6, 4], [96, -46]);
 
+// Each move gets the beat, 0 to 8, and returns a pose. Extra numbers move the whole person:
+// travel = to the side and jump = up, in drawing units; turn = degrees around the own axis.
+const REST = { bow: 0, travel: 0, jump: 0, turn: 0 };
+const blend = (from, to, t) => {
+  from = { ...REST, ...from };
+  to = { ...REST, ...to };
+  const smooth = t >= 1 ? 1 : t * t * (3 - 2 * t);
+  return Object.fromEntries(Object.keys(to).map((k) => [k, mix(from[k], to[k], smooth)]));
+};
+const fromList = (poses) => (beat) => {
+  const n = Math.min(7, Math.floor(beat));
+  return blend(poses[n], poses[(n + 1) % 8], Math.min(1, (beat - n) * 1.4)); // arrive early and hold a moment
+};
+
+// Star jumps: feet and arms fly apart and come together
+function starJumps(beat) {
+  const height = Math.abs(Math.sin(Math.PI * beat));
+  const wide = (1 - Math.cos(Math.PI * beat)) / 2;
+  return {
+    hips: [0, 6 - 14 * height], lean: 0, head: 0, jump: 46 * height,
+    footL: [-36 * wide, 0], footR: [36 * wide, 0],
+    handL: mix([-42, 56], [-58, -84], wide), handR: mix([42, 56], [58, -84], wide),
+  };
+}
+
+// Four big steps to the right and four back, both arms waving overhead
+const bigSteps = (side) => (beat) => {
+  const stride = Math.sin(Math.PI * beat);
+  const swing = Math.cos(Math.PI * beat);
+  const wave = Math.sin(Math.PI * beat / 2);
+  return {
+    hips: [8 * wave, -4 - 6 * Math.abs(stride)], lean: 10 * wave, head: 10 * wave,
+    travel: side * 60 * (1 - Math.cos(Math.PI * beat / 4)),
+    footL: [-10 + 26 * stride, -26 * up(swing)], footR: [10 - 26 * stride, -26 * up(-swing)],
+    handL: [-34 + 44 * wave, -78], handR: [34 + 44 * wave, -78],
+  };
+};
+
+// A full turn with the arms over the head, a stop with open arms, then the same the other way round
+function turns(beat) {
+  const half = beat % 4;
+  const t = Math.min(1, half / 3);
+  const around = 360 * t * t * (3 - 2 * t);
+  const open = up(Math.sin(Math.PI * Math.max(0, half - 2.6) / 1.4));
+  return {
+    hips: [0, -9 + 10 * open], lean: 0, head: 0, turn: beat < 4 ? around : -around, jump: 10 * Math.sin(Math.PI * t),
+    footL: [-26 * open, 0], footR: [26 * open, 0],
+    handL: mix([-22, -90], [-112, -14], open), handR: mix([22, -90], [112, -14], open),
+  };
+}
+
+// High kicks to the right and to the left, hands on the hips
+function kicks(beat) {
+  const kick = Math.sin(Math.PI * (beat % 1));
+  const right = Math.floor(beat) % 2 === 0;
+  const pose = {
+    hips: [-8 * kick, -6], lean: -9 * kick, head: -4 * kick, jump: 16 * kick,
+    footL: [0, 0], footR: [82 * kick, -78 * kick], handL: [-44, 48], handR: [44, 48],
+  };
+  return right ? pose : { ...flip(pose), jump: pose.jump };
+}
+
+const claps = fromList([clap, clapOpen, clap, clapOpen, ...flipAll([clap, clapOpen, clap, clapOpen])]);
+const jumpingClaps = (beat) => ({ ...claps(beat), jump: 24 * Math.abs(Math.sin(Math.PI * beat)) });
+
+// 64 beats. The dance begins at second 24 of the song, and the words about the heart come every
+// 32 beats, so both hugs must stay at the end of their half.
 const DANCE = [
-  call, callBack, call, callBack, roll, flip(roll), roll, flip(roll),
-  swingOut, swingIn, swingOut, swingIn, ...flipAll([swingOut, swingIn, swingOut, swingIn]),
-  cheer, cheer, cheerDown, flip(cheerDown), ...flipAll([cheer, cheer, cheerDown]), cheerDown,
-  run, flip(run), run, flip(run), open, openDip, open, openDip,
-  ...sweep, ...flipAll(sweep),
-  shake, flip(shake), shake, sway, flip(sway), sway, flip(sway), sway,
-  clap, clapOpen, clap, clapOpen, ...flipAll([clap, clapOpen, clap, clapOpen]),
+  starJumps, bigSteps(1), turns, fromList(hugs),
+  kicks, jumpingClaps, bigSteps(-1), fromList(hugs),
 ];
 
-function danceAt(beat) {
-  const n = Math.floor(beat);
-  const from = DANCE[n % DANCE.length];
-  const to = DANCE[(n + 1) % DANCE.length];
-  const t = Math.min(1, (beat - n) * 1.4); // arrive early and hold the pose a moment
-  return Object.fromEntries(Object.keys(from).map((k) => [k, mix(from[k], to[k], t * t * (3 - 2 * t))]));
+// The leader is an older lady: she dances to the same beat, but without jumps, kicks and turns.
+const swayAt = (beat) => {
+  const sway = Math.sin(Math.PI * beat / 2);
+  return { hips: [9 * sway, -4], lean: 4 * sway, head: 6 * sway, footL: [0, -7 * up(sway)], footR: [0, -7 * up(-sway)] };
+};
+function liftArms(beat) {
+  const lift = (1 - Math.cos(Math.PI * beat / 2)) / 2;
+  return { ...swayAt(beat), handL: mix([-42, 54], [-66, -44], lift), handR: mix([42, 54], [66, -44], lift) };
+}
+const smallSteps = (side) => (beat) => {
+  const sway = Math.sin(Math.PI * beat / 2);
+  return { ...swayAt(beat), travel: side * 18 * (1 - Math.cos(Math.PI * beat / 4)), handL: [-62 + 14 * sway, 14], handR: [62 + 14 * sway, 14] };
+};
+function waveHand(beat) {
+  const other = beat >= 4;
+  const pose = { ...swayAt(beat), handL: [-44, 48], handR: [58 + 14 * Math.sin(Math.PI * beat), -52] };
+  return other ? { ...pose, handL: [-pose.handR[0], -52], handR: [44, 48] } : pose;
+}
+function toeTaps(beat) {
+  const tap = Math.sin(Math.PI * (beat % 1));
+  const right = Math.floor(beat) % 2 === 0;
+  return {
+    hips: [0, -4], lean: 0, head: right ? 4 * tap : -4 * tap,
+    footL: right ? [0, 0] : [-28 * tap, 0], footR: right ? [28 * tap, 0] : [0, 0], handL: [-44, 48], handR: [44, 48],
+  };
+}
+const LEADER_DANCE = [
+  liftArms, smallSteps(1), waveHand, fromList(hugs),
+  toeTaps, claps, smallSteps(-1), fromList(hugs),
+];
+
+function danceAt(beat, moves) {
+  const n = Math.floor(beat / 8);
+  const now = moves[n % 8](beat % 8);
+  return n ? blend(moves[(n - 1) % 8](7.999), now, beat % 8 / 0.6) : now;
 }
 
 function walkAt(beat) {
@@ -821,6 +893,17 @@ function walkAt(beat) {
     footL: [18 + 30 * stride, -18 * up(-swing)], footR: [-18 - 30 * stride, -18 * up(swing)],
     handL: [-30 - 24 * stride, 48], handR: [30 - 24 * stride, 48],
   };
+}
+
+// Draws one person: the joints, and the whole figure moved, lifted or turned
+function show(person, p) {
+  pose(person.id + "-", p);
+  const { travel, jump, turn } = { ...REST, ...p };
+  const facing = Math.cos(turn * Math.PI / 180); // 1 = to the viewer, -1 = the back
+  const svg = $(person.id).firstElementChild;
+  svg.style.transform =
+    `translate(${travel / 2.5}%, ${-jump / 3.25}%) scaleX(${Math.max(0.12, Math.abs(facing))})`;
+  svg.classList.toggle("turned", facing < 0);
 }
 
 // Couples: two seconds after Santa appears the second time, everyone but the leader finds a partner.
@@ -887,10 +970,15 @@ function dancePeople(ms) {
       $(person.id).classList.add("in");
     }
     if (!person.came) continue;
-    // Everyone counts from the leader's first step, so they all do the same move.
+    // Everyone counts from the first step of the leader, so they all keep the same beat.
     const dancing = ms - person.came > WALK_MS && !moving;
-    person.pose = dancing && coupled && !apart && person.side ? pairAt((ms - coupled - PAIR_MS) / BEAT_MS, person.side) : dancing ? danceAt((ms - PEOPLE[0].came - WALK_MS) / BEAT_MS) : walking;
-    pose(person.id + "-", person.pose);
+    const paired = dancing && coupled && !apart && person.side;
+    const doing = paired ? "pair" : dancing ? "dance" : "walk";
+    if (doing !== person.doing) Object.assign(person, { doing, since: ms, before: person.pose ?? walking });
+    const target = paired ? pairAt((ms - coupled - PAIR_MS) / BEAT_MS, person.side)
+      : dancing ? danceAt((ms - PEOPLE[0].came - WALK_MS) / BEAT_MS, person.id === "leader" ? LEADER_DANCE : DANCE) : walking;
+    person.pose = blend(person.before, target, (ms - person.since) / 300);
+    show(person, person.pose);
   }
 }
 
@@ -917,22 +1005,21 @@ function walkAway() {
     const beat = (ms - start) / BEAT_MS;
     const apart = 5 + 32 * Math.abs(Math.sin(Math.PI * beat));
     const clapping = { ...walkAt(beat), handL: [-apart, 8], handR: [apart, 8] };
-    PEOPLE.forEach((person) => pose(person.id + "-", clapping));
+    PEOPLE.forEach((person) => show(person, clapping));
     requestAnimationFrame(step);
   });
 }
 
 function moveEveryone(target, duration) {
-  const people = PEOPLE.filter((person) => person.pose).map((person) => ({ person, from: { bow: 0, ...person.pose } }));
+  const people = PEOPLE.filter((person) => person.pose).map((person) => ({ person, from: person.pose }));
   return new Promise((done) => {
     let start;
     requestAnimationFrame(function step(ms) {
       start ??= ms;
       const t = Math.min(1, (ms - start) / duration);
-      const smooth = t * t * (3 - 2 * t);
       for (const { person, from } of people) {
-        person.pose = Object.fromEntries(Object.keys(target).map((k) => [k, mix(from[k], target[k], smooth)]));
-        pose(person.id + "-", person.pose);
+        person.pose = blend(from, target, t);
+        show(person, person.pose);
       }
       if (t < 1) requestAnimationFrame(step);
       else done();
